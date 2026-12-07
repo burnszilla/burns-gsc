@@ -1,0 +1,11 @@
+node_modules/
+*.err
+*-prompt.txt
+smoke-output.txt
+.DS_Store
+credentials*.json
+.env*
+service-account*.json
+*-key.json
+*.pem
+share-review-prompt.txt

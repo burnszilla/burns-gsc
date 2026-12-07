@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.burnszilla/burns-gsc",
+  "title": "burns-gsc",
+  "description": "Read-only Google Search Console MCP whose answers state coverage, settled dates and source.",
+  "repository": {
+    "url": "https://github.com/burnszilla/burns-gsc",
+    "source": "github"
+  },
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "burns-gsc",
+      "version": "0.4.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GOOGLE_APPLICATION_CREDENTIALS",
+          "description": "Path to a service account JSON key. Optional if you ran `npx -y burns-gsc login`.",
+          "isRequired": false,
+          "format": "filepath",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

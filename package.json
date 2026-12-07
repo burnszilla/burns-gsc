@@ -1,0 +1,54 @@
+{
+  "name": "burns-gsc",
+  "mcpName": "io.github.burnszilla/burns-gsc",
+  "version": "0.4.0",
+  "description": "Read-only Google Search Console MCP server whose answers state their coverage, settled dates and data source.",
+  "license": "MIT",
+  "author": "Stephen Burns",
+  "homepage": "https://github.com/burnszilla/burns-gsc#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/burnszilla/burns-gsc.git"
+  },
+  "bugs": {
+    "url": "https://github.com/burnszilla/burns-gsc/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "google-search-console",
+    "search-console",
+    "gsc",
+    "seo",
+    "claude",
+    "codex"
+  ],
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "burns-gsc": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "lib/",
+    "scripts/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node test/smoke.mjs",
+    "qa": "node test/qa-live.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "fast-xml-parser": "^5.12.1",
+    "googleapis": "^190.0.0",
+    "re2js": "^2.10.0",
+    "zod": "^4.6.7"
+  }
+}
