@@ -61,3 +61,14 @@ test('rejected logins map to credentials_invalid with a sign-in-again step', asy
     assert.match(m.nextStep, /burns-gsc login/);
   }
 });
+
+test('insufficient scope is recognized when Google puts the reason in the top-level message and details', async () => {
+  const { mapApiError } = await import('../lib/gsc.mjs');
+  const err = Object.assign(new Error('Request had insufficient authentication scopes.'), { code: 403, response: { status: 403, data: { error: {
+    code: 403, message: 'Request had insufficient authentication scopes.', status: 'PERMISSION_DENIED',
+    errors: [{ message: 'Insufficient Permission', domain: 'global', reason: 'insufficientPermissions' }],
+    details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT', domain: 'googleapis.com', metadata: { service: 'indexing.googleapis.com' } }] } } } });
+  const m = mapApiError(err, 'https://x/');
+  assert.equal(m.reason, 'insufficient_scope');
+  assert.match(m.nextStep, /sign_in/);
+});

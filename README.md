@@ -9,11 +9,22 @@ It works on the live Search Console API with your own Google login or a service 
 - **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, branded split, URL inspection and sitemap status.
 - **Write:** you turn it on. `submit_sitemap` submits sitemaps through the Search Console API. `submit_urls` notifies Google of new, updated or removed URLs through the Indexing API. Both run a dry run until you confirm, refuse repeats within 24 hours and log every attempt (see [write rules](#sitemaps-url-submits-url-inspection-and-write-rules)). Team storage saves daily history, results, logs and crawl stats to a folder or a Google shared drive (see [Team storage and crawl stats](#team-storage-and-crawl-stats)).
 
+## Install
+
+| Where | How |
+|---|---|
+| **Claude Desktop** | Download `burns-gsc-<version>.mcpb` from the [latest release](https://github.com/burnszilla/burns-gsc/releases/latest) and double-click it. Sign in from the chat; no terminal or Node.js needed. [Steps](#claude-desktop-one-click-install) |
+| **Claude Code** | `claude mcp add --scope user burns-gsc -- npx -y burns-gsc@latest` |
+| **Codex, Cursor, other MCP clients** | Run `npx -y burns-gsc@latest` as a stdio server. [Register it](#register-it) |
+| **Docker** | [Build the image](#docker) and mount a service account key. |
+
+All of them need a Google sign-in or a service account first: see [Setup](#setup).
+
 ## Tools
 
 | Tool | What it answers |
 |---|---|
-| `sign_in` | Only when not signed in yet (Claude Desktop extension): opens Google sign-in in the browser. |
+| `sign_in` | Claude Desktop extension: sign in to Google from the chat, or sign in again to add write access after turning writes on. |
 | `list_sites` | Which properties can I read? |
 | `get_site_summary` | Totals for a window and the prior period, with changes. Quote totals from here. |
 | `query_search_analytics` | Any dimensions, with coverage against a matching total. |
@@ -70,6 +81,7 @@ You need Node.js 22 or later and a Google account that can see your Search Conso
 2. Double-click it, or drag it into Claude Desktop (Settings > Extensions), and click **Install**.
 3. In the extension settings, choose your **Google OAuth client file** (steps 1 to 3 of Option A below), or a **service account key** (Option B).
 4. In a chat, ask Claude to sign in to burns-gsc. It calls the `sign_in` tool, your browser opens, and once you approve, every tool works. The login is saved on your computer, so this happens once.
+5. To submit sitemaps or URLs later, turn on **Allow sitemap and URL submits** in the extension settings, then ask Claude to sign in to burns-gsc again. `sign_in` sees the saved login lacks write access and asks Google for it.
 
 Claude Desktop runs the extension with its own Node.js, so you do not need Node installed. Claude Code, Codex and other MCP clients use the options below.
 

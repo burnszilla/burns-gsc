@@ -33,8 +33,13 @@ if (cmd === 'login') {
   let gsc, lazy = null;
   try { gsc = new Gsc(); } catch (e) {
     if (!(signedOutOk && e.message === NO_CREDENTIALS)) { console.error(`burns-gsc: ${e.message}`); process.exit(1); }
+  }
+  if (signedOutOk) {
+    // Extension mode: tools go through a swappable client, so sign_in can sign in or upgrade access without a restart.
     const { lazyGsc } = await import('./lib/signin.mjs');
-    lazy = lazyGsc(); gsc = lazy.gsc;
+    lazy = lazyGsc();
+    if (gsc) lazy.set(gsc);
+    gsc = lazy.gsc;
   }
   const server = buildServer(McpServer, gsc, { updateChecker });
   if (lazy) {

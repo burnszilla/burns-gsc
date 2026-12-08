@@ -9,6 +9,7 @@ import { google } from 'googleapis';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { loadCredentials, SCOPES } from '../lib/auth.mjs';
+import { TOOLS, WRITE_TOOLS } from '../lib/registry.mjs';
 
 const OUT = process.env.QA_OUT_DIR ? `${process.env.QA_OUT_DIR}/` : null;
 const SERVER = fileURLToPath(new URL('../server.mjs', import.meta.url));
@@ -27,9 +28,9 @@ let stderr = ''; transport.stderr?.on('data', (d) => { stderr += d; });
 const client = new Client({ name: 'qa', version: '0' });
 await client.connect(transport);
 const tl = await client.listTools();
-rec('discovery', tl.tools.length === 24, `24 tools listed (got ${tl.tools.length})`);
-const WRITERS = new Set(['submit_sitemap', 'save_daily_history', 'save_result', 'import_crawl_stats']);
-rec('discovery', tl.tools.every((t) => t.annotations?.readOnlyHint === !WRITERS.has(t.name) && t.annotations?.destructiveHint === false), 'only the sitemap submit and storage tools write; none is destructive');
+rec('discovery', tl.tools.length === TOOLS.length, `${TOOLS.length} tools listed (got ${tl.tools.length})`);
+const WRITERS = WRITE_TOOLS;
+rec('discovery', tl.tools.every((t) => t.annotations?.readOnlyHint === !WRITERS.has(t.name) && t.annotations?.destructiveHint === false), 'only the submit and storage tools write; none is destructive');
 rec('discovery', tl.tools.every((t) => t.outputSchema && t.inputSchema), 'every tool has input and output schemas');
 
 const timings = [];

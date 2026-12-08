@@ -53,7 +53,7 @@ const manifest = {
     },
   },
   tools: [
-    { name: 'sign_in', description: 'Sign in to Google from the chat (only offered until you are signed in).' },
+    { name: 'sign_in', description: 'Sign in to Google from the chat, or sign in again to add write access.' },
     ...TOOLS.map(([name, description]) => ({ name, description: firstSentence(description) })),
   ],
   user_config: {
