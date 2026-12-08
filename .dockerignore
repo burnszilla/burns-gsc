@@ -1,0 +1,6 @@
+node_modules
+dist
+design
+.git
+test
+*.mcpb

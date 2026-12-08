@@ -131,6 +131,15 @@ Start a new session, then ask: "Use burns-gsc to list my sites."
 
 `@latest` checks npm for a new version each time the server starts, so you stay current without doing anything.
 
+### Docker
+
+```bash
+docker build -t burns-gsc .
+docker run -i --rm -v /path/to/key.json:/key.json:ro -e GOOGLE_APPLICATION_CREDENTIALS=/key.json burns-gsc
+```
+
+Use a service account key, or a login file made on the host with `burns-gsc login` (mount it and point `GOOGLE_APPLICATION_CREDENTIALS` at it). The browser sign-in does not work inside a container.
+
 ### Run from a clone (contributors)
 
 ```bash
