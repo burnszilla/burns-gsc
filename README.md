@@ -14,7 +14,8 @@ It works on the live Search Console API with your own Google login or a service 
 | Where | How |
 |---|---|
 | **Claude Desktop** | Download `burns-gsc-<version>.mcpb` from the [latest release](https://github.com/burnszilla/burns-gsc/releases/latest) and double-click it. Sign in from the chat; no terminal or Node.js needed. [Steps](#claude-desktop-one-click-install) |
-| **Claude Code** | `claude mcp add --scope user burns-gsc -- npx -y burns-gsc@latest` |
+| **Claude Code (plugin)** | `/plugin install burns-gsc --marketplace burnszilla/burns-gsc`: the server plus a skill that teaches Claude the tools. See [plugin/](plugin/). |
+| **Claude Code (server only)** | `claude mcp add --scope user burns-gsc -- npx -y burns-gsc@latest` |
 | **Codex, Cursor, other MCP clients** | Run `npx -y burns-gsc@latest` as a stdio server. [Register it](#register-it) |
 | **Docker** | [Build the image](#docker) and mount a service account key. |
 
@@ -256,6 +257,10 @@ Rules that hold in both modes:
 - `analyze_cannibalization` sums each page's impressions and clicks as `impressionsAcrossPages` and `clicksAcrossPages` (they can exceed the query's own totals) and tags `likelySitelinks` when two or more pages average position 1.5 or better; those sort last.
 - Regex filters are parsed with an RE2 parser before the request, because Search Console returns no rows, not an error, for a pattern it cannot read.
 - Search appearance rows overlap, so coverage shares are null for them. `searchAppearance` can be grouped only on its own; filter other reads by a search appearance value instead.
+
+## Privacy
+
+burns-gsc talks only to Google's APIs (and your own sitemap URLs) and sends nothing to the author or anyone else. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

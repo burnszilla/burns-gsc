@@ -1,0 +1,46 @@
+{
+  "name": "burns-gsc",
+  "displayName": "burns-gsc: Google Search Console",
+  "version": "0.6.1",
+  "description": "Google Search Console analysis that states its coverage and settled dates, plus guarded sitemap and URL submits. Runs the burns-gsc MCP server on your computer.",
+  "author": { "name": "Stephen Burns", "url": "https://github.com/burnszilla" },
+  "homepage": "https://github.com/burnszilla/burns-gsc",
+  "repository": "https://github.com/burnszilla/burns-gsc",
+  "license": "MIT",
+  "keywords": ["seo", "google-search-console", "search-analytics", "sitemap", "indexing-api"],
+  "icon": "./logo.png",
+  "documentationUrl": "https://github.com/burnszilla/burns-gsc#readme",
+  "supportUrl": "https://github.com/burnszilla/burns-gsc/issues",
+  "privacyPolicyUrl": "https://github.com/burnszilla/burns-gsc/blob/main/PRIVACY.md",
+  "network": { "hosts": ["*.googleapis.com", "oauth2.googleapis.com", "accounts.google.com", "registry.npmjs.org"] },
+  "mcpServers": {
+    "burns-gsc": {
+      "command": "npx",
+      "args": ["-y", "burns-gsc@0.6.1"],
+      "env": {
+        "BURNS_GSC_OAUTH_CLIENT": "${user_config.oauth_client}",
+        "GOOGLE_APPLICATION_CREDENTIALS": "${user_config.service_account_key}",
+        "BURNS_GSC_WRITES": "${user_config.allow_writes}",
+        "BURNS_GSC_UPDATE_CHECK": "off"
+      }
+    }
+  },
+  "userConfig": {
+    "oauth_client": {
+      "type": "file",
+      "title": "Google OAuth client file",
+      "description": "JSON of a \"Desktop app\" OAuth client from your Google Cloud project, with the Search Console API enabled. Needed to sign in with your Google account; see the README, Setup, Option A."
+    },
+    "service_account_key": {
+      "type": "file",
+      "title": "Service account key (instead of signing in)",
+      "description": "Optional. A service account JSON key added as a user on your Search Console properties. Wins over a Google sign-in."
+    },
+    "allow_writes": {
+      "type": "boolean",
+      "title": "Allow sitemap and URL submits",
+      "description": "Off: burns-gsc only reads. On: Claude can submit sitemaps and notify Google of URLs (Indexing API), each a dry run until confirmed and logged. Sign in again after turning it on.",
+      "default": false
+    }
+  }
+}
