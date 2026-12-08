@@ -349,6 +349,9 @@ test('calendar: comparison windows with different events are flagged; year-over-
   assert.ok(w.some((x) => /current window overlaps the Thanksgiving week/.test(x.message)));
   const yoy = comparisonEventWarnings({ startDate: '2026-10-01', endDate: '2026-10-31' }, { startDate: '2025-10-01', endDate: '2025-10-31' });
   assert.equal(yoy.length, 0, JSON.stringify(yoy));
+  // Thanksgiving week fills the current window and only touches the comparison window: still flagged.
+  const part = comparisonEventWarnings({ startDate: '2026-11-24', endDate: '2026-11-30' }, { startDate: '2026-11-17', endDate: '2026-11-23' });
+  assert.ok(part.some((x) => /covers 7 days of the current window but only 1 of the comparison window/.test(x.message)), JSON.stringify(part));
   assert.equal(eventNear('2026-10-12').type, 'custom_autumn_sale');
   assert.equal(eventNear('2026-11-26').type, 'thanksgiving'); // Thanksgiving 2026 is Nov 26
   assert.equal(eventNear('2026-07-15'), null);

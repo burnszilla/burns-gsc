@@ -34,7 +34,7 @@ function make({ sites = [{ siteUrl: SITE, permissionLevel: 'siteOwner' }], api =
     if (dims.length === 1 && (dims[0] === 'query' || dims[0] === 'page')) {
       if (b.startRow > 0) return { rows: [] };
       const set = ROWS[dims[0]][isCurrent(b) ? 'cur' : 'prev'];
-      return { rows: set.map(([k, clicks, impressions, position]) => ({ keys: [k], clicks, impressions, position })), responseAggregationType: dims[0] === 'page' ? 'byPage' : 'byProperty' };
+      return { rows: set.map(([k, clicks, impressions, position]) => ({ keys: [k], clicks, impressions, position })).sort((x, y) => y.clicks - x.clicks).slice(0, b.rowLimit ?? Infinity), responseAggregationType: dims[0] === 'page' ? 'byPage' : 'byProperty' };
     }
     if (dims[0] === 'date') {
       const rows = [];
@@ -81,6 +81,19 @@ test('find_lost_queries separates observed drops to zero from keys missing in th
   assert.deepEqual(r.notObserved.map((x) => x.query), ['socks'], 'gloves had 1 click, under minClicks 3');
   assert.equal(r.comparisonClicksOnLostKeys, 42);
   assert.match(r.absenceMeaning, /not in the current rows/);
+});
+
+test('find_lost_queries leaves keys past a cut current read out of the lost counts', async () => {
+  const { gsc } = make();
+  // Budget 2: current reads shoes (120) and hats (2), so the floor is 2 clicks; boots is past the cut.
+  const r = await findLostQueries(gsc, { siteUrl: SITE, scanBudget: 2 }, { now: NOW });
+  assert.equal(r.fetch.current.stopReason, 'scan_budget');
+  assert.equal(r.fetch.current.clickFloor, 2);
+  assert.deepEqual(r.notObserved, []);
+  assert.deepEqual(r.clicksToZero, []);
+  assert.equal(r.counts.unreadPastScanBudget, 1);
+  assert.equal(r.comparisonClicksOnLostKeys, 0);
+  assert.ok(r.warnings.some((w) => w.code === 'CURRENT_READ_CUT' && /1 comparison queries \(30 comparison clicks\)/.test(w.message)), JSON.stringify(r.warnings));
 });
 
 test('find_lost_queries works on pages and honors minClicks', async () => {
