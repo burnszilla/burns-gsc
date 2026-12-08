@@ -373,3 +373,10 @@ test('get_url_submission_status: a 404 after our own submit says it was sent, no
   assert.match(r.results[0].note, /The submit itself succeeded/);
   assert.equal(r.results[1].localLog.lastUpdateSent, null);
 });
+
+test('a refused Bing URL-prefix site names the allowed domain property and what to add', async () => {
+  const { checkWriteAllowed } = await import('../lib/indexing.mjs');
+  const gsc = { writeRules: { enabled: true, sites: ['sc-domain:example.com'] } };
+  assert.throws(() => checkWriteAllowed(gsc, 'https://www.example.com/'), (e) => e.reason === 'site_not_allowed' && /sc-domain:example\.com is allowed.*Add https:\/\/www\.example\.com\/ to allow it too/.test(e.nextStep));
+  assert.throws(() => checkWriteAllowed(gsc, 'https://other.example/'), (e) => !/is allowed/.test(e.nextStep));
+});

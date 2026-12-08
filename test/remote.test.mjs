@@ -189,3 +189,14 @@ test('BURNS_GSC_CREDENTIALS_JSON accepts raw JSON or base64', () => {
   assert.throws(() => loadCredentials(undefined, { BURNS_GSC_CREDENTIALS_JSON: 'not json!!' }), /not JSON/);
   assert.ok(credentialsFromJson);
 });
+
+test('errors never send a stack trace, whatever NODE_ENV is', async () => {
+  const bad = await fetch(`${base}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${STATIC}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: '{not json' });
+  assert.equal(bad.status, 400);
+  const t = await bad.text();
+  assert.equal(t, 'Bad request.');
+  const big = await fetch(`${base}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${STATIC}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ x: 'a'.repeat(1_100_000) }) });
+  assert.equal(big.status, 413);
+  const b = await big.text();
+  assert.doesNotMatch(b, /\bat \w|node_modules|\.js:\d+/);
+});
