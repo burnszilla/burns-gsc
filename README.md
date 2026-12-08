@@ -6,10 +6,10 @@ A Google Search Console MCP server for SEO teams: analysis you can quote, plus s
 
 It works on the live Search Console API with your own Google login or a service account. It can also read **Google Analytics 4** and **Bing Webmaster Tools**, in the same envelope, so one chat can check Google clicks against GA4 sessions and Google against Bing.
 
-- **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, branded split, URL inspection and sitemap status.
+- **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, lost queries, branded split, URL inspection and sitemap status.
 - **Reports:** `diagnose_traffic_drop` and `weekly_report` run the right tools in one call and return findings that each cite their source. `multi_site_overview` puts every property in one table.
 - **Core Web Vitals:** Chrome UX Report field data for your top pages by clicks, with pass/fail against Google's thresholds.
-- **GA4 and Bing:** optional. GA4 summaries, reports and organic landing pages, a page-by-page join of Search Console clicks to GA4 sessions, and Bing site totals, top queries and top pages. GA4 sampling and thresholding become warnings; Bing's all-verticals totals and weekly rows are labeled. See [Google Analytics 4 and Bing](#google-analytics-4-and-bing).
+- **GA4 and Bing:** optional. GA4 summaries, reports, organic landing pages and realtime, a page-by-page join of Search Console clicks to GA4 sessions, Bing site totals, top queries, top pages, crawl issues and URL info, and Google against Bing side by side. GA4 sampling and thresholding become warnings; Bing's all-verticals totals and weekly rows are labeled. See [Google Analytics 4 and Bing](#google-analytics-4-and-bing).
 - **Write:** you turn it on. `submit_sitemap` submits sitemaps through the Search Console API. `submit_urls` notifies Google of new, updated or removed URLs through the Indexing API. Both run a dry run until you confirm, refuse repeats within 24 hours and log every attempt (see [write rules](#sitemaps-url-submits-url-inspection-and-write-rules)). Team storage saves daily history, results, logs and crawl stats to a folder or a Google shared drive (see [Team storage and crawl stats](#team-storage-and-crawl-stats)).
 
 ## Install

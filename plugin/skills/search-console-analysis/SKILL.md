@@ -1,6 +1,6 @@
 ---
 name: search-console-analysis
-description: Use the burns-gsc tools to answer Google Search Console questions with numbers you can quote - traffic drops, quick wins, cannibalization, content decay, branded vs non-branded, index status, sitemaps - and to submit sitemaps or URLs safely. Use when the user asks about their Search Console data, SEO performance, clicks, impressions, rankings, indexing, or wants to submit a sitemap or URL. Also covers Google Analytics 4 sessions and Bing Webmaster Tools data when connected.
+description: Use the burns-gsc tools to answer Google Search Console questions with numbers you can quote - traffic drops, quick wins, cannibalization, content decay, branded vs non-branded, index status, sitemaps - and to submit sitemaps or URLs safely. Use when the user asks about their Search Console data, SEO performance, clicks, impressions, rankings, indexing, or wants to submit a sitemap or URL. Also covers one-call reports (traffic-drop diagnosis, weekly brief, all properties), Core Web Vitals, Google Analytics 4 sessions and Bing Webmaster Tools data when connected.
 ---
 
 # Search Console analysis with burns-gsc

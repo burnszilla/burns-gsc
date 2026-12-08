@@ -6,7 +6,7 @@
     {
       "name": "burns-gsc",
       "source": "./plugin",
-      "description": "Google Search Console analysis that states its coverage and settled dates, plus guarded sitemap and URL submits."
+      "description": "Google Search Console analysis that states its coverage and settled dates, with GA4, Bing Webmaster Tools, Core Web Vitals, one-call reports and guarded sitemap and URL submits."
     }
   ]
 }
