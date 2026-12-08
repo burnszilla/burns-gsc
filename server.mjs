@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// burns-gsc: read-only Search Console MCP server (stdio). Read tools plus one guarded write (submit_sitemap).
+// burns-gsc: Search Console MCP server (stdio). Read tools, plus guarded writes (submit_sitemap, submit_urls, team storage) that are off until turned on.
 //   burns-gsc            start the MCP server on stdio
 //   burns-gsc login      sign in with a Google account (see `burns-gsc login --help`)
 //   burns-gsc --version  print the version

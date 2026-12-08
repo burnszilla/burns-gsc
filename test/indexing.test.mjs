@@ -291,3 +291,72 @@ test('the rolling minute window survives the midnight reset of the daily count',
   const r = await (await client(gsc)).callTool({ name: 'inspect_url', arguments: { siteUrl: SITE, url: `${SITE}a` } });
   assert.equal(r.isError, true); assert.equal(detail(r).reason, 'inspect_minute_quota');
 });
+
+// ---------- submit_urls (Indexing API) ----------
+
+function makeIdx(opts = {}) {
+  const sent = [];
+  const m = make({ perm: 'siteOwner', ...opts, api: { publishUrl: async (url, type) => { sent.push([url, type]); return { urlNotificationMetadata: { url, latestUpdate: { notifyTime: '2026-12-04T20:00:01Z' } } }; }, ...(opts.api || {}) } });
+  return { ...m, sent };
+}
+const U = (p) => `${SITE}${p}`;
+
+test('submit_urls: writes off, not owner, or off-property URL are refused before Google is called, and logged', async () => {
+  for (const [opts, urls, reason] of [[{ writes: false }, [U('a')], 'writes_disabled'], [{ perm: 'siteFullUser' }, [U('a')], 'insufficient_permission'], [{}, ['https://other.example.net/a'], 'invalid_arguments']]) {
+    const { gsc, sent } = makeIdx(opts);
+    const r = await (await client(gsc)).callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls, confirm: true } });
+    assert.equal(r.isError, true, reason);
+    assert.equal(detail(r).reason, reason);
+    assert.equal(sent.length, 0);
+    assert.ok(readWriteLog(gsc.writeRules.logPath).some((e) => e.tool === 'submit_urls' && e.outcome === `refused_${reason}`), reason);
+  }
+});
+
+test('submit_urls: dry run sends nothing; confirm sends, logs, then skips repeats unless resubmit', async () => {
+  const { gsc, sent } = makeIdx();
+  const c = await client(gsc);
+  const dry = (await c.callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a'), U('b'), U('a')] } })).structuredContent;
+  assert.equal(dry.action, 'dry_run'); assert.deepEqual(dry.wouldSubmit, [U('a'), U('b')]); assert.equal(sent.length, 0);
+  assert.ok(dry.warnings.some((w) => w.code === 'INDEXING_API_SCOPE'));
+  const done = (await c.callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a'), U('b')], confirm: true } })).structuredContent;
+  assert.equal(done.status, 'ok'); assert.deepEqual(done.submitted.map((s) => s.url), [U('a'), U('b')]);
+  assert.deepEqual(sent, [[U('a'), 'URL_UPDATED'], [U('b'), 'URL_UPDATED']]);
+  const outcomes = readWriteLog(gsc.writeRules.logPath).filter((e) => e.url === U('a')).map((e) => e.outcome);
+  assert.deepEqual(outcomes, ['submitting', 'submitted']);
+  const again = (await c.callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a')], confirm: true } })).structuredContent;
+  assert.equal(again.submitted.length, 0); assert.equal(again.skipped[0].reason, 'recently_submitted'); assert.equal(sent.length, 2);
+  const del = (await c.callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a')], type: 'URL_DELETED', confirm: true } })).structuredContent;
+  assert.equal(del.submitted.length, 1, 'a different type is not a repeat');
+  await c.callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a')], confirm: true, resubmit: true } });
+  assert.equal(sent.length, 4);
+});
+
+test('submit_urls: daily quota counts what was sent today and skips the rest', async () => {
+  process.env.BURNS_GSC_INDEXING_DAILY_LIMIT = '2';
+  try {
+    const { gsc, sent } = makeIdx();
+    const r = (await (await client(gsc)).callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a'), U('b'), U('c')], confirm: true } })).structuredContent;
+    assert.equal(r.status, 'partial'); assert.equal(sent.length, 2);
+    assert.deepEqual(r.skipped.map((s) => [s.url, s.reason]), [[U('c'), 'daily_quota']]);
+    assert.equal(r.quota.dailyLimit, 2);
+  } finally { delete process.env.BURNS_GSC_INDEXING_DAILY_LIMIT; }
+});
+
+test('submit_urls: API not enabled stops the batch and releases the unsent reservations', async () => {
+  const err = Object.assign(new Error('Web Search Indexing API has not been used in project 1 before or it is disabled.'), { code: 403, errors: [{ reason: 'accessNotConfigured', message: 'Web Search Indexing API has not been used in project 1 before or it is disabled.' }] });
+  const { gsc } = makeIdx({ api: { publishUrl: async () => { throw err; } } });
+  const r = (await (await client(gsc)).callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a'), U('b')], confirm: true } })).structuredContent;
+  assert.equal(r.failed.length, 1); assert.equal(r.failed[0].reason, 'api_not_enabled'); assert.match(r.failed[0].nextStep, /Web Search Indexing API/);
+  assert.deepEqual(r.skipped.map((s) => s.reason), ['not_attempted']);
+  // Nothing counts against the quota: a retry after enabling the API is not a repeat.
+  const { gsc: g2, sent } = makeIdx(); g2.writeRules = gsc.writeRules;
+  const retry = (await (await client(g2)).callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a'), U('b')], confirm: true } })).structuredContent;
+  assert.equal(sent.length, 2, JSON.stringify(retry.skipped));
+});
+
+test('get_url_submission_status: notify times, and no record is not an error', async () => {
+  const notFound = Object.assign(new Error('Requested entity was not found.'), { code: 404 });
+  const { gsc } = makeIdx({ api: { getUrlNotification: async (url) => { if (url.endsWith('/b')) throw notFound; return { url, latestUpdate: { notifyTime: '2026-12-01T00:00:00Z' } }; } } });
+  const r = (await (await client(gsc)).callTool({ name: 'get_url_submission_status', arguments: { siteUrl: SITE, urls: [U('a'), U('b')] } })).structuredContent;
+  assert.deepEqual(r.results.map((x) => [x.url, x.latestUpdate]), [[U('a'), '2026-12-01T00:00:00Z'], [U('b'), null]]);
+});

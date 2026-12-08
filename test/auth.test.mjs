@@ -37,7 +37,7 @@ test('bad credential files fail with a clear message', () => {
 
 test('login: options, scopes, client file, and a private saved file', () => {
   assert.deepEqual(loginScopes({}), ['openid', 'email', 'https://www.googleapis.com/auth/webmasters.readonly']);
-  assert.deepEqual(loginScopes({ write: true, drive: true }).slice(2), ['https://www.googleapis.com/auth/webmasters', 'https://www.googleapis.com/auth/drive']);
+  assert.deepEqual(loginScopes({ write: true, drive: true }).slice(2), ['https://www.googleapis.com/auth/webmasters', 'https://www.googleapis.com/auth/indexing', 'https://www.googleapis.com/auth/drive']);
   const o = parseLoginArgs(['--client', 'c.json', '--write', '--no-browser', '--out', '/x.json'], {});
   assert.deepEqual([o.client, o.write, o.drive, o.browser, o.out], ['c.json', true, false, false, '/x.json']);
   assert.equal(parseLoginArgs([], { BURNS_GSC_OAUTH_CLIENT: 'env.json' }).client, 'env.json');

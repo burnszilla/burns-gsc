@@ -2,9 +2,12 @@
 
 # burns-gsc
 
-A read-only Google Search Console MCP server for SEO teams. Every answer states what it covers, so an agent can quote verified totals instead of adding up partial rows.
+A Google Search Console MCP server for SEO teams: analysis you can quote, plus sitemap and URL submits. Every answer states what it covers, so an agent can quote verified totals instead of adding up partial rows.
 
-It reads the live Search Console API with your own Google login or a service account. Two kinds of writes are off unless you turn them on: `submit_sitemap` (see "Sitemaps, URL inspection, and write rules") and team storage, which saves daily history, results, logs and crawl stats (see "Team storage and crawl stats").
+It works on the live Search Console API with your own Google login or a service account.
+
+- **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, branded split, URL inspection and sitemap status.
+- **Write:** you turn it on. `submit_sitemap` submits sitemaps through the Search Console API. `submit_urls` notifies Google of new, updated or removed URLs through the Indexing API. Both run a dry run until you confirm, refuse repeats within 24 hours and log every attempt (see [write rules](#sitemaps-url-submits-url-inspection-and-write-rules)). Team storage saves daily history, results, logs and crawl stats to a folder or a Google shared drive (see [Team storage and crawl stats](#team-storage-and-crawl-stats)).
 
 ## Tools
 
@@ -25,7 +28,8 @@ It reads the live Search Console API with your own Google login or a service acc
 | `get_branded_split` | Branded vs non-branded traffic from Google's classification, with changes and breakdowns. |
 | `list_sitemaps`, `get_sitemap` | Submitted sitemaps with errors, warnings, pending and stale flags. |
 | `inspect_url`, `inspect_urls` | Google's indexed view of URLs: verdict, canonicals, robots, noindex, last crawl. |
-| `submit_sitemap` | Submit a sitemap, with preflight checks and write rules. Off by default. |
+| `submit_urls`, `get_url_submission_status` | **Write.** Tell Google up to 100 URLs were updated or deleted (Indexing API), then check when Google received each notification. Same switch as `submit_sitemap`. |
+| `submit_sitemap` | **Write.** Submit a sitemap to Search Console, with preflight checks and write rules. Turn on with `BURNS_GSC_WRITES=on` (or the extension setting). |
 | `save_daily_history`, `read_history` | Save final daily totals and page/query rows to team storage, then read them back past the 16 months Search Console keeps. Storage off by default. |
 | `save_result` | Save a JSON result to the property's folder in team storage. |
 | `import_crawl_stats`, `get_crawl_stats` | Import Crawl Stats export ZIPs (no API exists) and read the crawl history: daily requests, bytes, response time, shifts, response code and Googlebot mix, host status. |
@@ -73,7 +77,7 @@ Claude Desktop runs the extension with its own Node.js, so you do not need Node 
 
 You use the Search Console access you already have. No one has to add a service account to your properties.
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project and enable the **Google Search Console API** (APIs & Services > Library).
+1. In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project and enable the **Google Search Console API** (APIs & Services > Library). To submit URLs, also enable the **Web Search Indexing API**.
 2. Set up the OAuth consent screen (APIs & Services > OAuth consent screen). Choose **External**, leave it in **Testing**, and add your own Google account as a test user.
 3. Create an OAuth client: APIs & Services > Credentials > Create credentials > OAuth client ID > **Desktop app**. Download the JSON.
 4. Sign in:
@@ -84,7 +88,7 @@ npx -y burns-gsc@latest login --client ~/Downloads/client_secret_XXXX.json
 
 Your browser opens. Approve the access and the login is saved to `~/.config/burns-gsc/credentials.json` (mode 600). burns-gsc finds it automatically.
 
-Add `--write` to allow sitemap submits, or `--drive` to allow Drive storage. A login made without them can only read. Google asks you to sign in again every 7 days while the consent screen is in Testing; publish the app (APIs & Services > OAuth consent screen > Publish) to keep a login longer.
+Add `--write` to allow sitemap and URL submits, or `--drive` to allow Drive storage. A login made without them can only read. Google asks you to sign in again every 7 days while the consent screen is in Testing; publish the app (APIs & Services > OAuth consent screen > Publish) to keep a login longer.
 
 ### Option B: use a service account (teams, servers, scheduled jobs)
 
@@ -150,7 +154,8 @@ Register `node /path/to/burns-gsc/server.mjs` instead of `npx`. A clone checks G
 | `BURNS_GSC_OAUTH_CLIENT` | unset | OAuth client file for `login`, instead of `--client`. If set (even empty) and there is no login yet, the server starts signed out and offers the `sign_in` tool instead of exiting. |
 | `BURNS_GSC_CALENDAR` | `us-holidays` | Built-in calendar events: `us-holidays` (Thanksgiving week, Christmas to New Year) or `none`. |
 | `BURNS_GSC_EVENTS_FILE` | unset | JSON file of your own events, below. |
-| `BURNS_GSC_WRITES`, `BURNS_GSC_WRITE_SITES` | off | Allow `submit_sitemap`, optionally only for listed properties. |
+| `BURNS_GSC_WRITES`, `BURNS_GSC_WRITE_SITES` | off | Allow `submit_sitemap` and `submit_urls`, optionally only for listed properties. |
+| `BURNS_GSC_INDEXING_DAILY_LIMIT` | `200` | Indexing API notifications `submit_urls` sends per day (Pacific). Raise it only if Google raised your project's quota. |
 | `BURNS_GSC_DATA_DIR` | `~/.burns-gsc` | Local write log and quota state. |
 | `BURNS_GSC_STORAGE`, `BURNS_GSC_STORE_DIR`, `BURNS_GSC_DRIVE_ID`, `BURNS_GSC_STORE_QUERIES` | off | Saved history, below. |
 | `BURNS_GSC_UPDATE_CHECK` | on | Clone installs only: `off` stops the GitHub update check. |
@@ -168,11 +173,11 @@ Comparisons and change points are flagged when they sit near an event that moves
 
 `MM-DD` dates repeat every year; `YYYY-MM-DD` dates happen once. A yearly event can wrap the new year (`"12-28"` to `"01-03"`).
 
-### Sitemaps, URL inspection, and write rules
+### Sitemaps, URL submits, URL inspection, and write rules
 
 `list_sitemaps`, `get_sitemap`, `inspect_url`, and `inspect_urls` are reads. `inspect_urls` takes up to 100 URLs, sorts the worst first, and stops cleanly at Google's per-property quota (600 a minute, 2,000 a day), returning the URLs it did not inspect. The quota count is shared by every burns-gsc process on the machine.
 
-`submit_sitemap` is the only tool that changes Search Console. Its rules:
+`submit_sitemap` and `submit_urls` are the tools that change anything at Google. Rules for `submit_sitemap`:
 
 - **Off by default.** Set `BURNS_GSC_WRITES=on` in the server's environment. Optionally set `BURNS_GSC_WRITE_SITES` to a comma-separated list of exact `siteUrl` values.
 - **Permission.** Your account or service account must be Owner or Full on the property (checked with `list_sites` first). Restricted users can inspect URLs but cannot submit.
@@ -180,7 +185,19 @@ Comparisons and change points are flagged when they sit near an event that moves
 - **Two steps.** Without `confirm: true` the call is a dry run.
 - **No repeats.** A sitemap submitted through burns-gsc in the last 24 hours is refused unless `resubmit: true`. The check and reservation run under a lock, so concurrent calls cannot both pass.
 - **Audit log.** Every attempt, including refusals, is appended and fsynced to `write-log.jsonl` in `BURNS_GSC_DATA_DIR` (default `~/.burns-gsc`). A `submitting` entry is written before Google is called; if it cannot be written, nothing is submitted.
-- There are no delete, add-site, or remove-site tools.
+- There are no add-site or remove-site tools, and no tool deletes a sitemap.
+
+Rules for `submit_urls` (Indexing API):
+
+- **Same switch.** Off unless `BURNS_GSC_WRITES=on`, limited by `BURNS_GSC_WRITE_SITES` when set.
+- **Setup.** Enable the **Web Search Indexing API** in the same Google Cloud project as the Search Console API. A Google login needs `login --write`, which asks for the Indexing API scope too.
+- **Owner only.** Google accepts notifications only from a verified Owner of the property (checked with `list_sites` first). Full users cannot submit URLs.
+- **Up to 100 URLs per call**, all inside the property. `type` is `URL_UPDATED` (default) or `URL_DELETED` for pages that are gone.
+- **Two steps.** Without `confirm: true` the call is a dry run that lists what would be sent.
+- **No repeats.** A URL sent with the same type in the last 24 hours is skipped unless `resubmit: true`.
+- **Daily quota.** Google's default is 200 notifications a day per Cloud project, reset at midnight Pacific. burns-gsc counts what it sent today and skips the rest; set `BURNS_GSC_INDEXING_DAILY_LIMIT` if Google raised your quota.
+- **Audit log.** Each URL gets a `submitting` entry before Google is called and a `submitted` or `failed` entry after, in the same `write-log.jsonl`.
+- **What it does and does not do.** Google documents the Indexing API for pages with job posting or livestream structured data. For other pages Google may accept the notification and still not crawl sooner. Sitemaps and internal links stay the main way Google finds pages. `get_url_submission_status` shows when Google received a notification, not whether a page is indexed; use `inspect_url` for that.
 
 ### Team storage and crawl stats
 

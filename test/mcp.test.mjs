@@ -37,6 +37,8 @@ function fixtureGsc() {
     listSitemaps: async () => [{ path: 'https://app.example.com/sitemap.xml', lastDownloaded: '2026-12-01T00:00:00Z', errors: '0', warnings: '0', contents: [{ type: 'web', submitted: '10' }] }],
     getSitemap: async (s, f) => ({ path: f, lastDownloaded: '2026-12-01T00:00:00Z', errors: '0', warnings: '0' }),
     submitSitemap: async () => true,
+    publishUrl: async (url) => ({ urlNotificationMetadata: { url, latestUpdate: { notifyTime: '2026-12-04T20:00:00Z' } } }),
+    getUrlNotification: async (url) => ({ url, latestUpdate: { notifyTime: '2026-12-04T20:00:00Z' } }),
     inspect: async () => ({ indexStatusResult: { verdict: 'PASS', coverageState: 'Submitted and indexed', lastCrawlTime: '2026-11-30T00:00:00Z', pageFetchState: 'SUCCESSFUL', robotsTxtState: 'ALLOWED', indexingState: 'INDEXING_ALLOWED' } }),
   };
   const gsc = new Gsc({ queryFn, api, listSitesFn: async () => [{ siteUrl: 'https://app.example.com/', permissionLevel: 'siteFullUser' }], now: NOW, retryDelays: [] });
@@ -53,11 +55,11 @@ async function connect(gsc, opts = {}) {
   return client;
 }
 
-test('tools/list: only the sitemap submit and storage tools write; none is destructive; all have an output schema', async () => {
+test('tools/list: only the sitemap and URL submit and storage tools write; none is destructive; all have an output schema', async () => {
   const client = await connect(fixtureGsc().gsc);
   const { tools } = await client.listTools();
   assert.equal(tools.length, TOOLS.length);
-  assert.deepEqual([...WRITE_TOOLS].sort(), ['import_crawl_stats', 'save_daily_history', 'save_result', 'submit_sitemap']);
+  assert.deepEqual([...WRITE_TOOLS].sort(), ['import_crawl_stats', 'save_daily_history', 'save_result', 'submit_sitemap', 'submit_urls']);
   for (const t of tools) {
     assert.equal(t.annotations.readOnlyHint, !WRITE_TOOLS.has(t.name), t.name);
     assert.equal(t.annotations.destructiveHint, false, t.name);
@@ -135,7 +137,7 @@ test('every tool can be listed and then called on the same client without schema
   await client.listTools();
   const args = { siteUrl: 'https://app.example.com/' };
   const extra = { get_page_performance: { pageUrl: 'https://app.example.com/' }, get_query_performance: { query: 'shoes' }, detect_change_points: { days: 90 },
-    get_sitemap: { feedpath: 'https://app.example.com/sitemap.xml' }, inspect_url: { url: 'https://app.example.com/a' }, inspect_urls: { urls: ['https://app.example.com/a'] },
+    get_sitemap: { feedpath: 'https://app.example.com/sitemap.xml' }, inspect_url: { url: 'https://app.example.com/a' }, inspect_urls: { urls: ['https://app.example.com/a'] }, get_url_submission_status: { urls: ['https://app.example.com/a'] },
     read_history: { startDate: '2026-11-01', endDate: '2026-11-07' } };
   for (const [name] of TOOLS) {
     if (WRITE_TOOLS.has(name)) continue; // covered in indexing.test.mjs

@@ -1,8 +1,8 @@
 {
   "name": "burns-gsc",
   "mcpName": "io.github.burnszilla/burns-gsc",
-  "version": "0.5.0",
-  "description": "Read-only Google Search Console MCP server whose answers state their coverage, settled dates and data source.",
+  "version": "0.6.0",
+  "description": "Google Search Console MCP server: analysis that states its coverage and settled dates, plus guarded sitemap and URL submits.",
   "license": "MIT",
   "author": "Stephen Burns",
   "homepage": "https://github.com/burnszilla/burns-gsc#readme",
@@ -21,7 +21,9 @@
     "gsc",
     "seo",
     "claude",
-    "codex"
+    "codex",
+    "sitemap",
+    "indexing-api"
   ],
   "type": "module",
   "main": "server.mjs",
