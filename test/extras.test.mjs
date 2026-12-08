@@ -97,6 +97,15 @@ test('find_lost_queries leaves keys past a cut current read out of the lost coun
   assert.ok(r.warnings.some((w) => w.code === 'CURRENT_READ_CUT' && /1 comparison queries \(30 comparison clicks\)/.test(w.message)), JSON.stringify(r.warnings));
 });
 
+test('compare_search_engines: a Bing site with no data reports null, never a 0% Bing share', async () => {
+  const { gsc } = make({ api: { bing: async () => [] } });
+  const r = await compareSearchEngines(gsc, { siteUrl: SITE, bingSiteUrl: 'https://www.example.com/' }, { now: NOW });
+  assert.equal(r.totals.bingShareOfClicks, null);
+  assert.equal(r.totals.bing.clicks, null);
+  assert.equal(r.totals.bing.noData, true);
+  assert.ok(r.warnings.some((w) => w.code === 'BING_NO_DATA'), JSON.stringify(r.warnings.map((w) => w.code)));
+});
+
 test('find_lost_queries works on pages and honors minClicks', async () => {
   const { gsc } = make();
   const r = await findLostQueries(gsc, { siteUrl: SITE, dimension: 'page', minClicks: 1 }, { now: NOW });
