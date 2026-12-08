@@ -2,7 +2,7 @@
   "name": "burns-gsc",
   "mcpName": "io.github.burnszilla/burns-gsc",
   "version": "0.7.0",
-  "description": "The ultimate Search Console connector. Google Search Console MCP server with GA4, Bing Webmaster Tools, Core Web Vitals and a self-hosted mode. Every answer states its coverage and settled dates; sitemap and URL submits are guarded.",
+  "description": "The Ultimate Search Console Connector. Google Search Console MCP server with GA4, Bing Webmaster Tools, Core Web Vitals and a self-hosted mode. Every answer states its coverage and settled dates; sitemap and URL submits are guarded.",
   "license": "MIT",
   "author": "Stephen Burns",
   "homepage": "https://github.com/burnszilla/burns-gsc#readme",

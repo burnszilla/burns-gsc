@@ -6,7 +6,7 @@
     {
       "name": "burns-gsc",
       "source": "./plugin",
-      "description": "The ultimate Search Console connector. Google Search Console analysis that states its coverage and settled dates, with GA4, Bing Webmaster Tools, Core Web Vitals, one-call reports and guarded sitemap and URL submits."
+      "description": "The Ultimate Search Console Connector. Google Search Console analysis that states its coverage and settled dates, with GA4, Bing Webmaster Tools, Core Web Vitals, one-call reports and guarded sitemap and URL submits."
     }
   ]
 }
