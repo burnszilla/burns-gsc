@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" alt="burns-gsc logo: a toolbox with a rising bar chart, on fire" width="160"></p>
+
 # burns-gsc
 
 A read-only Google Search Console MCP server for SEO teams. Every answer states what it covers, so an agent can quote verified totals instead of adding up partial rows.

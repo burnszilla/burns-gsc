@@ -9,3 +9,4 @@ service-account*.json
 *-key.json
 *.pem
 share-review-prompt.txt
+design/
