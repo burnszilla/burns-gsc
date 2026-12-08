@@ -93,6 +93,7 @@ test('find_lost_queries leaves keys past a cut current read out of the lost coun
   assert.deepEqual(r.clicksToZero, []);
   assert.equal(r.counts.unreadPastScanBudget, 1);
   assert.equal(r.comparisonClicksOnLostKeys, 0);
+  assert.match(r.emptyBecause, /1 with at least 3 comparison clicks were past the scan budget/);
   assert.ok(r.warnings.some((w) => w.code === 'CURRENT_READ_CUT' && /1 comparison queries \(30 comparison clicks\)/.test(w.message)), JSON.stringify(r.warnings));
 });
 
