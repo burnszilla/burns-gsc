@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.burnszilla/burns-gsc",
   "title": "burns-gsc",
-  "description": "Search Console MCP with GA4, Bing and Core Web Vitals. Every answer states its coverage.",
+  "description": "The ultimate Search Console connector. Numbers you can quote. GA4, Bing and Web Vitals too.",
   "repository": {
     "url": "https://github.com/burnszilla/burns-gsc",
     "source": "github"

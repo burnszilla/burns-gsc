@@ -2,6 +2,8 @@
 
 # burns-gsc
 
+**The ultimate Search Console connector. Numbers you can quote.**
+
 A Google Search Console MCP server for SEO teams: analysis you can quote, plus sitemap and URL submits. Every answer states what it covers, so an agent can quote verified totals instead of adding up partial rows.
 
 It works on the live Search Console API with your own Google login or a service account. It can also read **Google Analytics 4** and **Bing Webmaster Tools**, in the same envelope, so one chat can check Google clicks against GA4 sessions and Google against Bing.
