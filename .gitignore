@@ -10,3 +10,4 @@ service-account*.json
 *.pem
 share-review-prompt.txt
 design/
+dist/

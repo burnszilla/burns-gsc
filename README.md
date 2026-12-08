@@ -10,6 +10,7 @@ It reads the live Search Console API with your own Google login or a service acc
 
 | Tool | What it answers |
 |---|---|
+| `sign_in` | Only when not signed in yet (Claude Desktop extension): opens Google sign-in in the browser. |
 | `list_sites` | Which properties can I read? |
 | `get_site_summary` | Totals for a window and the prior period, with changes. Quote totals from here. |
 | `query_search_analytics` | Any dimensions, with coverage against a matching total. |
@@ -58,6 +59,15 @@ Both windows of a comparison read the same `dataState`, so identical dates alway
 ## Setup
 
 You need Node.js 22 or later and a Google account that can see your Search Console properties. Pick one way to sign in.
+
+### Claude Desktop: one-click install
+
+1. Download `burns-gsc-<version>.mcpb` from the [latest release](https://github.com/burnszilla/burns-gsc/releases/latest).
+2. Double-click it, or drag it into Claude Desktop (Settings > Extensions), and click **Install**.
+3. In the extension settings, choose your **Google OAuth client file** (steps 1 to 3 of Option A below), or a **service account key** (Option B).
+4. In a chat, ask Claude to sign in to burns-gsc. It calls the `sign_in` tool, your browser opens, and once you approve, every tool works. The login is saved on your computer, so this happens once.
+
+Claude Desktop runs the extension with its own Node.js, so you do not need Node installed. Claude Code, Codex and other MCP clients use the options below.
 
 ### Option A: sign in with your Google account (simplest)
 
@@ -137,7 +147,7 @@ Register `node /path/to/burns-gsc/server.mjs` instead of `npx`. A clone checks G
 |---|---|---|
 | `GOOGLE_APPLICATION_CREDENTIALS` | unset | Service account key (or any credentials file). Wins over a saved login. |
 | `BURNS_GSC_CREDENTIALS` | `~/.config/burns-gsc/credentials.json` | Where `login` saves and the server looks for the login. |
-| `BURNS_GSC_OAUTH_CLIENT` | unset | OAuth client file for `login`, instead of `--client`. |
+| `BURNS_GSC_OAUTH_CLIENT` | unset | OAuth client file for `login`, instead of `--client`. If set (even empty) and there is no login yet, the server starts signed out and offers the `sign_in` tool instead of exiting. |
 | `BURNS_GSC_CALENDAR` | `us-holidays` | Built-in calendar events: `us-holidays` (Thanksgiving week, Christmas to New Year) or `none`. |
 | `BURNS_GSC_EVENTS_FILE` | unset | JSON file of your own events, below. |
 | `BURNS_GSC_WRITES`, `BURNS_GSC_WRITE_SITES` | off | Allow `submit_sitemap`, optionally only for listed properties. |

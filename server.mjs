@@ -20,10 +20,27 @@ if (cmd === 'login') {
   const { buildServer } = await import('./lib/registry.mjs');
   const { Gsc } = await import('./lib/gsc.mjs');
   const { UpdateChecker } = await import('./lib/update-check.mjs');
-  let gsc;
-  try { gsc = new Gsc(); } catch (e) { console.error(`burns-gsc: ${e.message}`); process.exit(1); }
+  const { NO_CREDENTIALS } = await import('./lib/auth.mjs');
+  // Hosts like Claude Desktop extensions pass unset settings as "" or as an unexpanded
+  // "${user_config.x}" placeholder. Treat both as unset.
+  for (const [k, v] of Object.entries(process.env)) {
+    if ((k.startsWith('BURNS_GSC_') || k === 'GOOGLE_APPLICATION_CREDENTIALS') && k !== 'BURNS_GSC_OAUTH_CLIENT' && (v === '' || /^\$\{user_config\./.test(v))) delete process.env[k];
+  }
+  if (/^\$\{user_config\./.test(process.env.BURNS_GSC_OAUTH_CLIENT || '')) process.env.BURNS_GSC_OAUTH_CLIENT = '';
+  const signedOutOk = 'BURNS_GSC_OAUTH_CLIENT' in process.env; // present (even empty) = offer sign_in instead of exiting
   const updateChecker = new UpdateChecker();
   updateChecker.kick(); // start the update check in the background at startup
+  let gsc, lazy = null;
+  try { gsc = new Gsc(); } catch (e) {
+    if (!(signedOutOk && e.message === NO_CREDENTIALS)) { console.error(`burns-gsc: ${e.message}`); process.exit(1); }
+    const { lazyGsc } = await import('./lib/signin.mjs');
+    lazy = lazyGsc(); gsc = lazy.gsc;
+  }
   const server = buildServer(McpServer, gsc, { updateChecker });
+  if (lazy) {
+    const { registerSignIn } = await import('./lib/signin.mjs');
+    const { startLogin } = await import('./lib/login.mjs');
+    registerSignIn(server, lazy, { makeGsc: () => new Gsc(), startLogin });
+  }
   await server.connect(new StdioServerTransport());
 }
