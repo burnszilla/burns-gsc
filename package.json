@@ -1,8 +1,8 @@
 {
   "name": "burns-gsc",
   "mcpName": "io.github.burnszilla/burns-gsc",
-  "version": "0.6.3",
-  "description": "Google Search Console MCP server: analysis that states its coverage and settled dates, plus guarded sitemap and URL submits.",
+  "version": "0.7.0",
+  "description": "Google Search Console MCP server with GA4, Bing Webmaster Tools, Core Web Vitals and a self-hosted mode. Every answer states its coverage and settled dates; sitemap and URL submits are guarded.",
   "license": "MIT",
   "author": "Stephen Burns",
   "homepage": "https://github.com/burnszilla/burns-gsc#readme",
@@ -23,7 +23,13 @@
     "claude",
     "codex",
     "sitemap",
-    "indexing-api"
+    "indexing-api",
+    "google-analytics-4",
+    "ga4",
+    "bing-webmaster-tools",
+    "core-web-vitals",
+    "crux",
+    "remote-mcp"
   ],
   "type": "module",
   "main": "server.mjs",
@@ -48,6 +54,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
     "fast-xml-parser": "^5.12.1",
     "googleapis": "^190.0.0",
     "re2js": "^2.10.0",

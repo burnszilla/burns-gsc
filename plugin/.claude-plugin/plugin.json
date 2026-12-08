@@ -1,8 +1,8 @@
 {
   "name": "burns-gsc",
   "displayName": "burns-gsc: Google Search Console",
-  "version": "0.6.3",
-  "description": "Google Search Console analysis that states its coverage and settled dates, plus guarded sitemap and URL submits. Runs the burns-gsc MCP server on your computer.",
+  "version": "0.7.0",
+  "description": "Google Search Console analysis that states its coverage and settled dates, with Google Analytics 4, Bing Webmaster Tools, Core Web Vitals, one-call traffic-drop and weekly reports, and guarded sitemap and URL submits. Runs the burns-gsc MCP server on your computer.",
   "author": {
     "name": "Stephen Burns",
     "url": "https://github.com/burnszilla"
@@ -11,11 +11,14 @@
   "repository": "https://github.com/burnszilla/burns-gsc",
   "license": "MIT",
   "keywords": [
-    "seo",
-    "google-search-console",
-    "search-analytics",
-    "sitemap",
-    "indexing-api"
+      "bing-webmaster-tools",
+      "google-analytics-4",
+      "google-search-console",
+      "indexing-api",
+      "search-analytics",
+      "seo",
+      "sitemap",
+      "core-web-vitals"
   ],
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/burnszilla/burns-gsc#readme",
@@ -26,13 +29,16 @@
       "command": "npx",
       "args": [
         "-y",
-        "burns-gsc@0.6.3"
+        "burns-gsc@0.7.0"
       ],
       "env": {
         "CLAUDE_PLUGIN_OPTION_OAUTH_CLIENT": "${user_config.oauth_client}",
         "CLAUDE_PLUGIN_OPTION_SERVICE_ACCOUNT_KEY": "${user_config.service_account_key}",
         "CLAUDE_PLUGIN_OPTION_ALLOW_WRITES": "${user_config.allow_writes}",
-        "CLAUDE_PLUGIN_OPTION_EVENTS_FILE": "${user_config.events_file}"
+        "CLAUDE_PLUGIN_OPTION_EVENTS_FILE": "${user_config.events_file}",
+        "CLAUDE_PLUGIN_OPTION_CONNECT_GA4": "${user_config.connect_ga4}",
+        "CLAUDE_PLUGIN_OPTION_BING_API_KEY": "${user_config.bing_api_key}",
+        "CLAUDE_PLUGIN_OPTION_CRUX_API_KEY": "${user_config.crux_api_key}"
       }
     }
   },
@@ -57,6 +63,24 @@
       "type": "file",
       "title": "Custom calendar events",
       "description": "Optional. JSON list of your own launches, sales or migrations, so comparisons that span them are flagged (README, Calendar events)."
+    },
+    "connect_ga4": {
+      "type": "boolean",
+      "title": "Connect Google Analytics 4",
+      "description": "Off: no GA4 tools. On: read-only GA4 reports and the Search Console clicks to GA4 sessions comparison. Enable the Google Analytics Data API and Admin API in your Google Cloud project, then ask Claude to sign in again.",
+      "default": false
+    },
+    "bing_api_key": {
+      "type": "string",
+      "title": "Bing Webmaster API key",
+      "description": "Optional. Adds the Bing tools. In Bing Webmaster Tools, open Settings > API access and generate a key.",
+      "sensitive": true
+    },
+    "crux_api_key": {
+      "type": "string",
+      "title": "Chrome UX Report API key",
+      "description": "Optional. Adds Core Web Vitals (Chrome UX Report field data). In Google Cloud, enable the Chrome UX Report API and create an API key restricted to it.",
+      "sensitive": true
     }
   }
 }

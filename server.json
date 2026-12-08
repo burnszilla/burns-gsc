@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.burnszilla/burns-gsc",
   "title": "burns-gsc",
-  "description": "Search Console MCP: analysis that states its coverage, plus guarded sitemap and URL submits.",
+  "description": "Search Console MCP with GA4, Bing and Core Web Vitals. Every answer states its coverage.",
   "repository": {
     "url": "https://github.com/burnszilla/burns-gsc",
     "source": "github"
   },
-  "version": "0.6.3",
+  "version": "0.7.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "burns-gsc",
-      "version": "0.6.3",
+      "version": "0.7.0",
       "transport": {
         "type": "stdio"
       },

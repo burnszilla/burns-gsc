@@ -1,6 +1,6 @@
 ---
 name: search-console-analysis
-description: Use the burns-gsc tools to answer Google Search Console questions with numbers you can quote - traffic drops, quick wins, cannibalization, content decay, branded vs non-branded, index status, sitemaps - and to submit sitemaps or URLs safely. Use when the user asks about their Search Console data, SEO performance, clicks, impressions, rankings, indexing, or wants to submit a sitemap or URL.
+description: Use the burns-gsc tools to answer Google Search Console questions with numbers you can quote - traffic drops, quick wins, cannibalization, content decay, branded vs non-branded, index status, sitemaps - and to submit sitemaps or URLs safely. Use when the user asks about their Search Console data, SEO performance, clicks, impressions, rankings, indexing, or wants to submit a sitemap or URL. Also covers Google Analytics 4 sessions and Bing Webmaster Tools data when connected.
 ---
 
 # Search Console analysis with burns-gsc
@@ -20,7 +20,11 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Question | Tools, in order |
 |---|---|
 | How is the site doing? | `get_site_summary` (window vs the prior period) |
-| Why did traffic drop? | `get_site_summary`, `detect_change_points`, `get_ranking_changes`, then `inspect_url` on the pages that lost the most |
+| Why did traffic drop? | `diagnose_traffic_drop` (one call), then drill in with `get_page_performance` or `inspect_url` |
+| Weekly update | `weekly_report` (add `propertyId` for GA4, `bingSiteUrl` for Bing) |
+| All my sites at once | `multi_site_overview` (`sortBy: clicksPct` puts the biggest drops first) |
+| Queries we lost | `find_lost_queries` (clicksToZero is observed; check notObserved before calling it lost) |
+| Page speed / Core Web Vitals | `get_core_web_vitals` (field data; needs a CrUX key) |
 | Quick wins | `score_opportunities` (queries ranking 4 to 20, by estimated extra clicks at a better position) |
 | Pages losing traffic over months | `find_decaying_content` |
 | Two pages competing for a query | `analyze_cannibalization` |
@@ -29,10 +33,24 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Is this URL indexed? | `inspect_url`, or `inspect_urls` for up to 100 |
 | Sitemap health | `list_sitemaps`, `get_sitemap` |
 | How much of the traffic do rows explain? | `analyze_row_coverage` |
+| GA4 traffic, organic landing pages | `ga4_list_properties`, then `ga4_get_summary` or `ga4_organic_landing_pages` |
+| Are Search Console clicks reaching GA4? | `compare_clicks_to_sessions` (needs `siteUrl` and `propertyId`) |
+| How does Bing compare? | `compare_search_engines`, or `bing_get_site_summary`, `bing_top_queries`, `bing_top_pages` |
+| Bing crawl problems | `bing_crawl_issues`, `bing_url_info` |
+| Who is on the site now? | `ga4_realtime` |
+
+## GA4 and Bing caveats
+
+- GA4 numbers for the last 2 days can still change. Repeat `GA4_SAMPLED` and `GA4_THRESHOLDED` warnings; they mean estimates or missing small rows.
+- A click is not a session. Treat `clicks_without_sessions` as something to check (tag, redirect, consent), not as lost traffic.
+- Bing site totals include Chat, News, Images and other verticals; Bing query and page rows are weekly web rows. Never add Bing rows up and call them the total, and never add Bing to Google without saying the definitions differ.
+- Report findings and highlights keep their `source` section. Quote them as leads to check, not as the cause.
+- Core Web Vitals are field data over 28 days; a page with no record is shown with the origin, which is the whole site, not that page.
+- If a GA4 tool returns `ga4_unavailable` or `insufficient_scope`, the user turns on "Connect Google Analytics 4" and you call `sign_in` again. If a Bing tool returns `bing_not_configured`, the user adds the Bing API key in settings; `crux_not_configured` means the Chrome UX Report API key.
 
 ## Writes: always two steps
 
-`submit_sitemap` and `submit_urls` change things at Google. They are off unless the user turned writes on.
+`submit_sitemap`, `submit_urls` and `bing_submit_urls` change things at Google or Bing. They are off unless the user turned writes on.
 
 1. Call without `confirm` first. That is a dry run: show the user what would be sent and any preflight problems.
 2. Only call again with `confirm: true` after the user says yes in this conversation.

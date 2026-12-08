@@ -15,6 +15,39 @@ configureCalendar({ presets: ['us-holidays'], custom: [{ name: 'Autumn sale', st
 
 const NOW = () => new Date('2026-12-03T20:00:00Z');
 
+export function ga4Fixture(body) {
+  const dims = (body.dimensions || []).map((d) => d.name); const mets = body.metrics.map((m) => m.name);
+  const mk = (dv, mv) => ({ dimensionValues: dv.map((value) => ({ value })), metricValues: mv.map((value) => ({ value: String(value) })) });
+  let rows;
+  if (dims.join() === 'hostName,landingPage') rows = [mk(['app.example.com', '/a'], mets.map(() => 40)), mk(['www.app.example.com', '/b/'], mets.map(() => 5))];
+  else if (!dims.length) rows = [mk([], mets.map((m) => (m === 'engagementRate' ? 0.6 : 100)))];
+  else rows = [mk(dims.map(() => 'x'), mets.map(() => 60)), mk(dims.map(() => 'y'), mets.map(() => 30))];
+  return { dimensionHeaders: dims.map((name) => ({ name })), metricHeaders: mets.map((name) => ({ name, type: 'TYPE_INTEGER' })), rows, rowCount: rows.length,
+    totals: [mk(dims.map(() => 'RESERVED_TOTAL'), mets.map(() => 100))], metadata: { timeZone: 'America/Los_Angeles', currencyCode: 'USD', subjectToThresholding: true } };
+}
+
+const bdate = (iso) => `/Date(${Date.parse(`${iso}T12:00:00Z`)}-0800)/`;
+export function cruxFixture(body) {
+  if (body.url && body.url.endsWith('/b')) return null; // no page data
+  const m = (p75, d0) => ({ histogram: [{ start: 0, density: d0 }], percentiles: { p75 } });
+  return { record: { key: body, metrics: { largest_contentful_paint: m(body.url ? 3100 : 2200, 0.7), interaction_to_next_paint: m(150, 0.9), cumulative_layout_shift: m('0.05', 0.95) },
+    collectionPeriod: { firstDate: { year: 2026, month: 11, day: 3 }, lastDate: { year: 2026, month: 11, day: 30 } } } };
+}
+
+export function bingFixture(method) {
+  if (method === 'GetUserSites') return [{ Url: 'https://app.example.com/', IsVerified: true }];
+  if (method === 'GetRankAndTrafficStats') { const out = []; for (let i = 1; i <= 70; i++) { const d = new Date(Date.parse('2026-12-03T00:00:00Z') - i * 86400000).toISOString().slice(0, 10); out.push({ Date: bdate(d), Clicks: 10, Impressions: 200 }); } return out; }
+  if (method === 'GetQueryStats' || method === 'GetPageStats') {
+    const key = method === 'GetQueryStats' ? 'shoes' : 'https://app.example.com/a';
+    return ['2026-11-08', '2026-11-15', '2026-11-22', '2026-11-29'].flatMap((d) => [{ Date: bdate(d), Query: key, Clicks: 20, Impressions: 400, AvgImpressionPosition: 4, AvgClickPosition: 3 }, { Date: bdate(d), Query: `${key}2`, Clicks: 5, Impressions: 100, AvgImpressionPosition: 9, AvgClickPosition: 8 }]);
+  }
+  if (method === 'GetUrlSubmissionQuota') return { DailyQuota: 2, MonthlyQuota: 100 };
+  if (method === 'SubmitUrlBatch') return null;
+  if (method === 'GetCrawlIssues') return [{ Url: 'https://app.example.com/old', HttpCode: 404, Issues: 4, InLinks: 3 }, { Url: 'https://app.example.com/r', HttpCode: 301, Issues: 1, InLinks: 9 }];
+  if (method === 'GetUrlInfo') return { Url: 'https://app.example.com/a', HttpStatus: 200, LastCrawledDate: bdate('2026-11-30'), DiscoveryDate: bdate('2025-01-02'), DocumentSize: 5120, AnchorCount: 4, IsPage: true, TotalChildUrlCount: 0 };
+  throw new Error(`unexpected ${method}`);
+}
+
 function fixtureGsc() {
   const calls = [];
   const queryFn = async (siteUrl, b) => {
@@ -39,6 +72,11 @@ function fixtureGsc() {
     submitSitemap: async () => true,
     publishUrl: async (url) => ({ urlNotificationMetadata: { url, latestUpdate: { notifyTime: '2026-12-04T20:00:00Z' } } }),
     getUrlNotification: async (url) => ({ url, latestUpdate: { notifyTime: '2026-12-04T20:00:00Z' } }),
+    ga4AccountSummaries: async () => [{ account: 'accounts/1', displayName: 'Acct', propertySummaries: [{ property: 'properties/123', displayName: 'Example', propertyType: 'PROPERTY_TYPE_ORDINARY' }] }],
+    ga4RunReport: async (property, body) => ga4Fixture(body),
+    bing: async (method) => bingFixture(method),
+    ga4RunRealtimeReport: async (property, body) => ga4Fixture(body),
+    crux: async (body) => cruxFixture(body),
     inspect: async () => ({ indexStatusResult: { verdict: 'PASS', coverageState: 'Submitted and indexed', lastCrawlTime: '2026-11-30T00:00:00Z', pageFetchState: 'SUCCESSFUL', robotsTxtState: 'ALLOWED', indexingState: 'INDEXING_ALLOWED' } }),
   };
   const gsc = new Gsc({ queryFn, api, listSitesFn: async () => [{ siteUrl: 'https://app.example.com/', permissionLevel: 'siteFullUser' }], now: NOW, retryDelays: [] });
@@ -59,7 +97,7 @@ test('tools/list: only the sitemap and URL submit and storage tools write; none 
   const client = await connect(fixtureGsc().gsc);
   const { tools } = await client.listTools();
   assert.equal(tools.length, TOOLS.length);
-  assert.deepEqual([...WRITE_TOOLS].sort(), ['import_crawl_stats', 'save_daily_history', 'save_result', 'submit_sitemap', 'submit_urls']);
+  assert.deepEqual([...WRITE_TOOLS].sort(), ['bing_submit_urls', 'import_crawl_stats', 'save_daily_history', 'save_result', 'submit_sitemap', 'submit_urls']);
   for (const t of tools) {
     assert.equal(t.annotations.readOnlyHint, !WRITE_TOOLS.has(t.name), t.name);
     assert.equal(t.annotations.destructiveHint, false, t.name);
@@ -138,10 +176,13 @@ test('every tool can be listed and then called on the same client without schema
   const args = { siteUrl: 'https://app.example.com/' };
   const extra = { get_page_performance: { pageUrl: 'https://app.example.com/' }, get_query_performance: { query: 'shoes' }, detect_change_points: { days: 90 },
     get_sitemap: { feedpath: 'https://app.example.com/sitemap.xml' }, inspect_url: { url: 'https://app.example.com/a' }, inspect_urls: { urls: ['https://app.example.com/a'] }, get_url_submission_status: { urls: ['https://app.example.com/a'] },
-    read_history: { startDate: '2026-11-01', endDate: '2026-11-07' } };
+    read_history: { startDate: '2026-11-01', endDate: '2026-11-07' },
+    ga4_get_summary: { propertyId: '123' }, ga4_run_report: { propertyId: '123', dimensions: ['country'] }, ga4_organic_landing_pages: { propertyId: '123' }, compare_clicks_to_sessions: { propertyId: '123' }, ga4_realtime: { propertyId: '123', dimension: 'country' },
+    bing_url_info: { url: 'https://app.example.com/a' } };
   for (const [name] of TOOLS) {
     if (WRITE_TOOLS.has(name)) continue; // covered in indexing.test.mjs
-    const r = await client.callTool({ name, arguments: name === 'list_sites' ? {} : { ...args, ...(extra[name] || {}) } });
+    const noArgs = ['list_sites', 'ga4_list_properties', 'bing_list_sites'].includes(name);
+    const r = await client.callTool({ name, arguments: noArgs ? {} : { ...args, ...(extra[name] || {}) } });
     assert.ok(!r.isError, `${name}: ${JSON.stringify(r.content).slice(0, 300)}`);
     assert.equal(r.structuredContent.contractVersion, '1', name);
   }

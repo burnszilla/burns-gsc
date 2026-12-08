@@ -4,9 +4,12 @@
 
 A Google Search Console MCP server for SEO teams: analysis you can quote, plus sitemap and URL submits. Every answer states what it covers, so an agent can quote verified totals instead of adding up partial rows.
 
-It works on the live Search Console API with your own Google login or a service account.
+It works on the live Search Console API with your own Google login or a service account. It can also read **Google Analytics 4** and **Bing Webmaster Tools**, in the same envelope, so one chat can check Google clicks against GA4 sessions and Google against Bing.
 
 - **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, branded split, URL inspection and sitemap status.
+- **Reports:** `diagnose_traffic_drop` and `weekly_report` run the right tools in one call and return findings that each cite their source. `multi_site_overview` puts every property in one table.
+- **Core Web Vitals:** Chrome UX Report field data for your top pages by clicks, with pass/fail against Google's thresholds.
+- **GA4 and Bing:** optional. GA4 summaries, reports and organic landing pages, a page-by-page join of Search Console clicks to GA4 sessions, and Bing site totals, top queries and top pages. GA4 sampling and thresholding become warnings; Bing's all-verticals totals and weekly rows are labeled. See [Google Analytics 4 and Bing](#google-analytics-4-and-bing).
 - **Write:** you turn it on. `submit_sitemap` submits sitemaps through the Search Console API. `submit_urls` notifies Google of new, updated or removed URLs through the Indexing API. Both run a dry run until you confirm, refuse repeats within 24 hours and log every attempt (see [write rules](#sitemaps-url-submits-url-inspection-and-write-rules)). Team storage saves daily history, results, logs and crawl stats to a folder or a Google shared drive (see [Team storage and crawl stats](#team-storage-and-crawl-stats)).
 
 ## Install
@@ -18,6 +21,7 @@ It works on the live Search Console API with your own Google login or a service 
 | **Claude Code (server only)** | `claude mcp add --scope user burns-gsc -- npx -y burns-gsc@latest` |
 | **Codex, Cursor, other MCP clients** | Run `npx -y burns-gsc@latest` as a stdio server. [Register it](#register-it) |
 | **Docker** | [Build the image](#docker) and mount a service account key. |
+| **claude.ai, ChatGPT, any URL-based client** | [Deploy your own hosted server](#hosted-deploy-your-own) with `burns-gsc serve`. Your Google access stays on your server. |
 
 All of them need a Google sign-in or a service account first: see [Setup](#setup).
 
@@ -44,6 +48,24 @@ All of them need a Google sign-in or a service account first: see [Setup](#setup
 | `submit_sitemap` | **Write.** Submit a sitemap to Search Console, with preflight checks and write rules. Turn on with `BURNS_GSC_WRITES=on` (or the extension setting). |
 | `save_daily_history`, `read_history` | Save final daily totals and page/query rows to team storage, then read them back past the 16 months Search Console keeps. Storage off by default. |
 | `save_result` | Save a JSON result to the property's folder in team storage. |
+| `find_lost_queries` | Queries or pages with clicks last period and none now: still ranking with zero clicks (observed), or gone from the rows (check before calling them lost). |
+| `multi_site_overview` | Every readable property in one table: clicks, impressions, CTR, position and change. |
+| `diagnose_traffic_drop` | One call for "why did traffic drop?": summary, change points, losing pages and queries, lost queries, URL inspection of the biggest losers, sitemap errors. Findings cite their section. |
+| `weekly_report` | A weekly brief: Google against the prior week, biggest moves, lost queries, quick wins, sitemap errors, plus GA4 and Bing when you pass them. |
+| `get_core_web_vitals` | LCP, INP and CLS field data (Chrome UX Report) for your top pages by clicks or URLs you pass, with pass/fail and the origin. Needs a [CrUX API key](#core-web-vitals). |
+| `compare_search_engines` | Google against Bing on one shared window: totals, Bing's share, and the same pages or queries side by side. |
+| `ga4_list_properties` | GA4 properties this login can read. Needs [GA4 connected](#google-analytics-4). |
+| `ga4_get_summary` | GA4 sessions, users, engagement and key events for a window and the prior period, optionally one channel group. |
+| `ga4_run_report` | Any GA4 dimensions and metrics, with totals, coverage for additive metrics, and GA4's sampling and thresholding flags. |
+| `ga4_organic_landing_pages` | Landing pages from Google organic search (or another source) in GA4. |
+| `compare_clicks_to_sessions` | Search Console clicks joined to GA4 Google organic sessions by page. Flags pages with clicks and no sessions (missing tag, redirect, consent). |
+| `ga4_realtime` | GA4 active users in the last 30 minutes, optionally by country, device or page. |
+| `bing_list_sites` | Sites in your Bing Webmaster Tools account. Needs a [Bing API key](#bing-webmaster-tools). |
+| `bing_get_site_summary` | Bing clicks and impressions for a window and the prior period. Totals include every Bing vertical, and say so. |
+| `bing_top_queries`, `bing_top_pages` | Bing's top queries and pages, from weekly rows, with coverage against site totals. |
+| `bing_crawl_issues` | URLs with Bing crawl issues (5xx, 4xx, redirects, robots.txt blocks, DNS, timeouts, malware), worst first. |
+| `bing_url_info` | Bing's crawl record for one URL: status, last crawled, discovered. |
+| `bing_submit_urls` | **Write.** Submit up to 500 URLs to Bing, with the same dry run, 24-hour repeat guard, quota stop and local log as the Google submits. |
 | `import_crawl_stats`, `get_crawl_stats` | Import Crawl Stats export ZIPs (no API exists) and read the crawl history: daily requests, bytes, response time, shifts, response code and Googlebot mix, host status. |
 
 Dates are optional. With no dates, a tool reads the last 28 days that Search Console has finished processing.
@@ -101,7 +123,7 @@ npx -y burns-gsc@latest login --client ~/Downloads/client_secret_XXXX.json
 
 Your browser opens. Approve the access and the login is saved to `~/.config/burns-gsc/credentials.json` (mode 600). burns-gsc finds it automatically.
 
-Add `--write` to allow sitemap and URL submits, or `--drive` to allow Drive storage. A login made without them can only read. Google asks you to sign in again every 7 days while the consent screen is in Testing; publish the app (APIs & Services > OAuth consent screen > Publish) to keep a login longer.
+Add `--write` to allow sitemap and URL submits, `--ga4` to read Google Analytics 4, or `--drive` to allow Drive storage. A login made without them can only read. Google asks you to sign in again every 7 days while the consent screen is in Testing; publish the app (APIs & Services > OAuth consent screen > Publish) to keep a login longer.
 
 ### Option B: use a service account (teams, servers, scheduled jobs)
 
@@ -178,6 +200,10 @@ Register `node /path/to/burns-gsc/server.mjs` instead of `npx`. A clone checks G
 | `BURNS_GSC_EVENTS_FILE` | unset | JSON file of your own events, below. |
 | `BURNS_GSC_WRITES`, `BURNS_GSC_WRITE_SITES` | off | Allow `submit_sitemap` and `submit_urls`, optionally only for listed properties. |
 | `BURNS_GSC_INDEXING_DAILY_LIMIT` | `200` | Indexing API notifications `submit_urls` sends per day (Pacific). Raise it only if Google raised your project's quota. |
+| `BURNS_GSC_GA4` | off | `on` makes `sign_in` ask for Google Analytics read access too. The CLI uses `login --ga4`. |
+| `BURNS_GSC_BING_API_KEY` | unset | Bing Webmaster Tools API key for the `bing_*` tools. Keep it out of shared config files. |
+| `BURNS_GSC_CRUX_API_KEY` | unset | Chrome UX Report API key for `get_core_web_vitals`. |
+| `BURNS_GSC_CREDENTIALS_JSON` | unset | The service account key or login JSON itself (or base64 of it), for hosted deployments where a file is awkward. |
 | `BURNS_GSC_DATA_DIR` | `~/.burns-gsc` | Local write log and quota state. |
 | `BURNS_GSC_STORAGE`, `BURNS_GSC_STORE_DIR`, `BURNS_GSC_DRIVE_ID`, `BURNS_GSC_STORE_QUERIES` | off | Saved history, below. |
 | `BURNS_GSC_UPDATE_CHECK` | on | Clone installs only: `off` stops the GitHub update check. |
@@ -238,6 +264,69 @@ Rules that hold in both modes:
 - **Observed only.** `read_history` in `top_rows` mode sums the rows that were saved. A page or query missing on a day was not saved that day; its traffic is unknown, not zero. Missing days are listed.
 - **Crawl stats.** Google has no Crawl Stats API. Export the report (Settings > Crawl stats > Export > Download CSV), then run `import_crawl_stats` on the ZIP or on a folder of them (default `~/Downloads`). Each export is matched to its property by file name, imported once (by checksum), and kept, so the daily history grows past the report's 90 days. A URL-prefix export (file name like `https___host_`) is filed under that prefix property; a host or domain export (bare host name) is filed under the covering `sc-domain:` property. `node scripts/import-crawl-stats.mjs <folder>` runs the same import from a scheduler and exits 1 if any file failed. The breakdown tables (response, file type, purpose, Googlebot type) cover the export's whole window, so they are compared export to export.
 - Sitemap submissions and `inspect_urls` runs are also copied to the property's `logs` folder when storage is on. The local fsynced logs in `BURNS_GSC_DATA_DIR` stay the record of truth.
+
+### Google Analytics 4 and Bing
+
+#### Google Analytics 4
+
+1. In the same Google Cloud project, enable the **Google Analytics Data API** and the **Google Analytics Admin API**.
+2. Sign in again with GA4: `npx -y burns-gsc@latest login --client <file> --ga4` (add `--write` too if you use writes). In Claude Desktop or the plugin, turn on **Connect Google Analytics 4** and ask Claude to sign in again. The scope is read-only (`analytics.readonly`).
+3. For a service account, add its email as a **Viewer** on the GA4 property (Admin > Property access management).
+
+Rules the GA4 tools follow:
+
+- **Recent days move.** Google says GA4 processing can take 24 to 48 hours. Windows end 3 days before today unless you pass `endDate`, and a window that reaches the last 2 days carries `GA4_RECENT_DAYS`.
+- **GA4's own limits are warnings.** Sampling (`GA4_SAMPLED`, with the share read), thresholding (`GA4_THRESHOLDED`), the `(other)` row (`GA4_OTHER_ROW`) and truncated rows (`GA4_ROWS_TRUNCATED`) come from GA4's response metadata.
+- **Coverage only where it adds up.** Sessions, views, events and revenue get a share of the total. Users and rates do not, because one user can appear in many rows.
+- **Clicks are not sessions.** `compare_clicks_to_sessions` joins on host and path (no query string, `www` and trailing slash ignored). A click without a session is a lead to check (tag, redirect, consent banner), not proof. GA4's `google` source also counts Discover and some News traffic.
+- Dates are in the GA4 property's time zone; Search Console uses Pacific time. The result says so.
+
+#### Bing Webmaster Tools
+
+1. In [Bing Webmaster Tools](https://www.bing.com/webmasters), open **Settings > API access** and generate an API key.
+2. Set it as `BURNS_GSC_BING_API_KEY`, or the **Bing Webmaster API key** setting in the extension or plugin (stored as a secret). Restart the server.
+
+Rules the Bing tools follow:
+
+- **All verticals.** Since March 24, 2023, Bing's site totals include Web, Chat, News, Images, Videos and Knowledge Panel. Query and page rows are web results, so they do not add up to the totals. Every summary carries `BING_ALL_VERTICALS`.
+- **Weekly rows.** Bing updates query and page rows weekly. `bing_top_queries` and `bing_top_pages` keep weeks whose date falls in the window, list them in `weeksIncluded`, and warn that the window edges round to Bing's weeks.
+- **Missing is not zero.** Days or weeks Bing has not reported are flagged (`BING_DATA_LAGS`, `BING_DAYS_MISSING`, `BING_HISTORY_SHORT`).
+- **Submits.** `bing_submit_urls` uses the same `BURNS_GSC_WRITES` switch as the Google writes, checks the site is verified in Bing, reads Bing's daily and monthly URL quota, dry-runs until `confirm: true`, skips repeats within 24 hours, and logs every attempt to `write-log.jsonl`.
+- The API key never appears in errors, logs or results.
+
+#### Core Web Vitals
+
+`get_core_web_vitals` reads the [Chrome UX Report API](https://developer.chrome.com/docs/crux/api): field data from real Chrome users over the last 28 days, which is what Google uses for page experience.
+
+1. In Google Cloud, enable the **Chrome UX Report API** and create an API key (APIs & Services > Credentials). Restrict the key to that API.
+2. Set it as `BURNS_GSC_CRUX_API_KEY`, or the **Chrome UX Report API key** setting.
+
+Without `urls`, it checks your top pages by Search Console clicks (default 10) and reports the clicks on failing pages. A page passes when LCP (2.5 s), INP (200 ms) and CLS (0.1) are all good at the 75th percentile. Pages with too little Chrome traffic have no page record; the origin record is shown instead and labeled as the whole site. CrUX allows 150 queries a minute per project, so a call takes at most 50 URLs.
+
+### Hosted: deploy your own
+
+`burns-gsc serve` runs the same tools as a remote MCP server (Streamable HTTP at `/mcp`), so claude.ai, ChatGPT and other clients that connect by URL can use it. It is yours: it runs on your server, uses your Google credentials, and nothing passes through anyone else.
+
+```bash
+BURNS_GSC_PUBLIC_URL=https://gsc.example.com \
+BURNS_GSC_HTTP_PASSWORD='a long password only you know' \
+BURNS_GSC_CREDENTIALS_JSON="$(base64 < service-account.json)" \
+npx -y burns-gsc@latest serve
+```
+
+Or with the Docker image: `docker run -p 8080:8080 -e BURNS_GSC_PUBLIC_URL=... -e BURNS_GSC_HTTP_PASSWORD=... -e BURNS_GSC_CREDENTIALS_JSON=... -v burns-gsc-data:/home/node/.burns-gsc burns-gsc serve`. Any host that gives you HTTPS works: Google Cloud Run, Fly.io, Railway, Render, or your own server behind a reverse proxy.
+
+Then add `https://gsc.example.com/mcp` as a custom connector in claude.ai (Settings > Connectors) or ChatGPT. The first time, a page on your server asks for the owner password; approve, and the client gets its own token.
+
+How access works:
+
+- **Refuses to start unsafe.** `BURNS_GSC_PUBLIC_URL` must be https (http only for localhost), and at least one of `BURNS_GSC_HTTP_PASSWORD` (12+ characters) or `BURNS_GSC_HTTP_TOKEN` (32+ characters) must be set.
+- **OAuth 2.1 for connectors.** Clients register themselves, use PKCE, and wait for you to approve with the password. Five wrong passwords end the request; approvals are rate limited. Access tokens last an hour, refresh tokens 30 days and rotate on use, and codes work once.
+- **Static token for header-capable clients** (Claude Code, Cursor): set `BURNS_GSC_HTTP_TOKEN` and send `Authorization: Bearer <token>`.
+- **Tokens are stored only as SHA-256 hashes**, in `BURNS_GSC_DATA_DIR/remote/oauth.json`. Mount that directory as a volume so connections survive restarts.
+- Requests for any host other than your public URL are refused (DNS rebinding). Set `BURNS_GSC_TRUST_PROXY` (default `1`, one load balancer) to match your hosting.
+- **Google access** is the server's own: a service account key (add its email to each property) or a burns-gsc login file. `sign_in` is not offered on a hosted server.
+- Writes, GA4, Bing and Core Web Vitals use the same settings as the local server. Write logs go to the data directory.
 
 ### November 2026 API options
 
