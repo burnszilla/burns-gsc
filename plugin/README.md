@@ -1,6 +1,6 @@
 # burns-gsc plugin for Claude
 
-![burns-gsc logo](logo.png)
+![burns-gsc logo](.claude-plugin/icon.png)
 
 This plugin connects Claude to your Google Search Console data through the burns-gsc MCP server, and adds a skill that teaches Claude to answer with numbers you can quote: totals from the right tool, the share of traffic the rows cover, and which days Google has not finalized yet.
 
@@ -8,7 +8,7 @@ It reads performance, traffic drops, quick wins, cannibalization, content decay,
 
 ## What it runs
 
-- **MCP server:** `npx -y burns-gsc@0.6.1`, the published [burns-gsc](https://www.npmjs.com/package/burns-gsc) package (source: [github.com/burnszilla/burns-gsc](https://github.com/burnszilla/burns-gsc), MIT). npm downloads it the first time. Node.js 22 or later is needed.
+- **MCP server:** `npx -y burns-gsc@0.6.2`, the published [burns-gsc](https://www.npmjs.com/package/burns-gsc) package (source: [github.com/burnszilla/burns-gsc](https://github.com/burnszilla/burns-gsc), MIT). npm downloads it the first time. Node.js 22 or later is needed.
 - **Skill:** `search-console-analysis`, instructions only. It runs nothing.
 
 ## What it connects to

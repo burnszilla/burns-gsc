@@ -1,27 +1,38 @@
 {
   "name": "burns-gsc",
   "displayName": "burns-gsc: Google Search Console",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Google Search Console analysis that states its coverage and settled dates, plus guarded sitemap and URL submits. Runs the burns-gsc MCP server on your computer.",
-  "author": { "name": "Stephen Burns", "url": "https://github.com/burnszilla" },
+  "author": {
+    "name": "Stephen Burns",
+    "url": "https://github.com/burnszilla"
+  },
   "homepage": "https://github.com/burnszilla/burns-gsc",
   "repository": "https://github.com/burnszilla/burns-gsc",
   "license": "MIT",
-  "keywords": ["seo", "google-search-console", "search-analytics", "sitemap", "indexing-api"],
-  "icon": "./logo.png",
+  "keywords": [
+    "seo",
+    "google-search-console",
+    "search-analytics",
+    "sitemap",
+    "indexing-api"
+  ],
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/burnszilla/burns-gsc#readme",
   "supportUrl": "https://github.com/burnszilla/burns-gsc/issues",
   "privacyPolicyUrl": "https://github.com/burnszilla/burns-gsc/blob/main/PRIVACY.md",
-  "network": { "hosts": ["*.googleapis.com", "oauth2.googleapis.com", "accounts.google.com", "registry.npmjs.org"] },
   "mcpServers": {
     "burns-gsc": {
       "command": "npx",
-      "args": ["-y", "burns-gsc@0.6.1"],
+      "args": [
+        "-y",
+        "burns-gsc@0.6.2"
+      ],
       "env": {
-        "BURNS_GSC_OAUTH_CLIENT": "${user_config.oauth_client}",
-        "GOOGLE_APPLICATION_CREDENTIALS": "${user_config.service_account_key}",
-        "BURNS_GSC_WRITES": "${user_config.allow_writes}",
-        "BURNS_GSC_UPDATE_CHECK": "off"
+        "CLAUDE_PLUGIN_OPTION_OAUTH_CLIENT": "${user_config.oauth_client}",
+        "CLAUDE_PLUGIN_OPTION_SERVICE_ACCOUNT_KEY": "${user_config.service_account_key}",
+        "CLAUDE_PLUGIN_OPTION_ALLOW_WRITES": "${user_config.allow_writes}",
+        "CLAUDE_PLUGIN_OPTION_EVENTS_FILE": "${user_config.events_file}"
       }
     }
   },
@@ -41,6 +52,11 @@
       "title": "Allow sitemap and URL submits",
       "description": "Off: burns-gsc only reads. On: Claude can submit sitemaps and notify Google of URLs (Indexing API), each a dry run until confirmed and logged. Sign in again after turning it on.",
       "default": false
+    },
+    "events_file": {
+      "type": "file",
+      "title": "Custom calendar events",
+      "description": "Optional. JSON list of your own launches, sales or migrations, so comparisons that span them are flagged (README, Calendar events)."
     }
   }
 }

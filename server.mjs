@@ -21,13 +21,8 @@ if (cmd === 'login') {
   const { Gsc } = await import('./lib/gsc.mjs');
   const { UpdateChecker } = await import('./lib/update-check.mjs');
   const { NO_CREDENTIALS } = await import('./lib/auth.mjs');
-  // Hosts like Claude Desktop extensions pass unset settings as "" or as an unexpanded
-  // "${user_config.x}" placeholder. Treat both as unset.
-  for (const [k, v] of Object.entries(process.env)) {
-    if ((k.startsWith('BURNS_GSC_') || k === 'GOOGLE_APPLICATION_CREDENTIALS') && k !== 'BURNS_GSC_OAUTH_CLIENT' && (v === '' || /^\$\{user_config\./.test(v))) delete process.env[k];
-  }
-  if (/^\$\{user_config\./.test(process.env.BURNS_GSC_OAUTH_CLIENT || '')) process.env.BURNS_GSC_OAUTH_CLIENT = '';
-  const signedOutOk = 'BURNS_GSC_OAUTH_CLIENT' in process.env; // present (even empty) = offer sign_in instead of exiting
+  const { normalizeHostEnv } = await import('./lib/hostenv.mjs');
+  const { signedOutOk } = normalizeHostEnv(process.env); // present (even empty) OAuth client = offer sign_in instead of exiting
   const updateChecker = new UpdateChecker();
   updateChecker.kick(); // start the update check in the background at startup
   let gsc, lazy = null;
