@@ -1,7 +1,7 @@
 {
   "name": "burns-gsc",
   "mcpName": "io.github.burnszilla/burns-gsc",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Google Search Console MCP server: analysis that states its coverage and settled dates, plus guarded sitemap and URL submits.",
   "license": "MIT",
   "author": "Stephen Burns",

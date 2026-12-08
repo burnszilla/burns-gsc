@@ -359,4 +359,17 @@ test('get_url_submission_status: notify times, and no record is not an error', a
   const { gsc } = makeIdx({ api: { getUrlNotification: async (url) => { if (url.endsWith('/b')) throw notFound; return { url, latestUpdate: { notifyTime: '2026-12-01T00:00:00Z' } }; } } });
   const r = (await (await client(gsc)).callTool({ name: 'get_url_submission_status', arguments: { siteUrl: SITE, urls: [U('a'), U('b')] } })).structuredContent;
   assert.deepEqual(r.results.map((x) => [x.url, x.latestUpdate]), [[U('a'), '2026-12-01T00:00:00Z'], [U('b'), null]]);
+  assert.match(r.results[1].note, /none sent from this computer/);
+});
+
+test('get_url_submission_status: a 404 after our own submit says it was sent, not never submitted', async () => {
+  const notFound = Object.assign(new Error('Requested entity was not found.'), { code: 404 });
+  const { gsc } = makeIdx({ api: { getUrlNotification: async () => { throw notFound; } } });
+  const c = await client(gsc);
+  await c.callTool({ name: 'submit_urls', arguments: { siteUrl: SITE, urls: [U('a')], confirm: true } });
+  const r = (await c.callTool({ name: 'get_url_submission_status', arguments: { siteUrl: SITE, urls: [U('a'), U('b')] } })).structuredContent;
+  assert.ok(r.results[0].localLog.lastUpdateSent);
+  assert.equal(r.results[0].localLog.lastRemoveSent, null);
+  assert.match(r.results[0].note, /The submit itself succeeded/);
+  assert.equal(r.results[1].localLog.lastUpdateSent, null);
 });
