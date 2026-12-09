@@ -12,6 +12,9 @@ import { compareSearchEngines, bingSiteFor } from '../lib/engines.mjs';
 import { getCoreWebVitals, readRecord, cruxTransport, mapCruxError } from '../lib/cwv.mjs';
 import { bingCrawlIssues, bingUrlInfo, decodeCrawlIssues } from '../lib/bing.mjs';
 import { ga4Realtime } from '../lib/ga4.mjs';
+import { LocalStore } from '../lib/storage.mjs';
+import { STORAGE_SCHEMA } from '../lib/history.mjs';
+import { crawlFindings } from '../lib/reports.mjs';
 
 const NOW = () => new Date('2026-12-04T20:00:00Z');
 const SITE = 'https://www.example.com/';
@@ -150,6 +153,64 @@ test('diagnose_traffic_drop: a failing section becomes partial, not a failed rep
   const r = await diagnoseTrafficDrop(gsc, { siteUrl: SITE }, { now: NOW });
   assert.ok(['ok', 'partial'].includes(r.status));
   assert.ok(r.findings.length >= 3);
+});
+
+// A crawl stats snapshot as import_crawl_stats writes it.
+async function seedCrawl(gsc, { from = '2026-09-05', days = 90, step = '2026-10-30', before = [1000, 200], after = [300, 900], fiveXX = 0.03 } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'gsc-crawl-'));
+  gsc.store = new LocalStore(dir);
+  const daily = Array.from({ length: days }, (_, i) => {
+    const date = new Date(Date.parse(`${from}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10);
+    const [requests, avgResponseMs] = date < step ? before : after;
+    return { date, requests, downloadBytes: requests * 1000, avgResponseMs };
+  });
+  const exportDate = daily.at(-1).date;
+  const snap = { storageSchema: STORAGE_SCHEMA, kind: 'crawl-stats', siteUrl: SITE, label: 'www.example.com', exportDate, sourceSha256: 'abc', importedAt: '2026-12-04T00:00:00Z', daily,
+    hosts: [{ host: 'www.example.com', status: 'No problems' }], response: [{ name: 'OK (200)', share: 1 - fiveXX }, { name: 'Server error (5XX)', share: fiveXX }], fileType: [], purpose: [], googlebotType: [] };
+  await gsc.store.create(SITE, 'crawl-stats', `www.example.com~${exportDate}~abc~1.json`, Buffer.from(JSON.stringify(snap)));
+}
+
+test('diagnose_traffic_drop: no crawl stats imported is stated, never read as no crawl problem', async () => {
+  const { gsc } = make();
+  gsc.store = null; // storage off
+  const r = await diagnoseTrafficDrop(gsc, { siteUrl: SITE }, { now: NOW });
+  assert.equal(r.crawlStatsChecked, false);
+  assert.equal(r.sections.crawlStats, null);
+  assert.ok(!r.findings.some((f) => f.source === 'crawlStats'));
+  assert.ok(r.methodLimits.some((m) => /not checked: Google has no API for the Crawl Stats report, and storage is off/.test(m)));
+
+  const { gsc: g2 } = make();
+  g2.store = new LocalStore(mkdtempSync(join(tmpdir(), 'gsc-empty-'))); // storage on, nothing imported
+  const e = await diagnoseTrafficDrop(g2, { siteUrl: SITE }, { now: NOW });
+  assert.equal(e.crawlStatsChecked, false);
+  assert.deepEqual(e.sectionErrors, []);
+  assert.ok(e.methodLimits.some((m) => /no Crawl Stats export has been imported/.test(m)));
+});
+
+test('diagnose_traffic_drop: imported crawl stats line up with the clicks step', async () => {
+  const { gsc } = make();
+  await seedCrawl(gsc);
+  const r = await diagnoseTrafficDrop(gsc, { siteUrl: SITE }, { now: NOW });
+  assert.equal(r.crawlStatsChecked, true, JSON.stringify(r.sectionErrors));
+  const crawl = r.findings.filter((f) => f.source === 'crawlStats').map((f) => f.text);
+  assert.ok(crawl.some((t) => /crawl requests fell around 2026-10-30 \(about 1000 to 300 a day\), within 7 days of the 2026-11-01 clicks step/.test(t)), crawl.join('\n'));
+  assert.ok(crawl.some((t) => /Average response time rose around 2026-10-30 .*within 7 days/.test(t)), crawl.join('\n'));
+  assert.ok(crawl.some((t) => /3\.0% of crawl requests got a 5xx response/.test(t)));
+  assert.equal(r.sections.crawlStats.label, 'www.example.com');
+  assert.ok(!r.methodLimits.some((m) => /not checked/.test(m)));
+});
+
+test('crawlFindings: flat crawl, crawl that misses the step, and stale imports', () => {
+  const crawl = (over) => ({ status: 'ok', daily: [{}], window: { startDate: '2026-09-01', endDate: '2026-11-30' }, shifts: { requests: [], avgResponseMs: [] }, flags: [], ...over });
+  const step = [{ date: '2026-11-01' }];
+  const win = { startDate: '2026-11-05', endDate: '2026-12-02' };
+  assert.match(crawlFindings(crawl(), step, win)[0].text, /did not shift within 7 days of the 2026-11-01 clicks step/);
+  assert.match(crawlFindings(crawl({ window: { startDate: '2026-10-28', endDate: '2026-11-30' } }), step, win)[0].text, /not the 7 days either side/);
+  assert.match(crawlFindings(crawl({ window: { startDate: '2026-07-01', endDate: '2026-10-01' } }), step, win)[0].text, /end on 2026-10-01, before this window/);
+  const unmatched = crawlFindings(crawl({ shifts: { requests: [{ date: '2026-11-20', beforeMean: 900, afterMean: 400 }], avgResponseMs: [] } }), [], win);
+  assert.match(unmatched[0].text, /fell around 2026-11-20 .* with no matching step in clicks/);
+  assert.deepEqual(crawlFindings({ status: 'empty' }, step, win), []);
+  assert.deepEqual(crawlFindings(null, step, win), []);
 });
 
 test('weekly_report: Google sections plus optional Bing; highlights name their source', async () => {

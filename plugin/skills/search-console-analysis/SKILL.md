@@ -20,7 +20,7 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Question | Tools, in order |
 |---|---|
 | How is the site doing? | `get_site_summary` (window vs the prior period) |
-| Why did traffic drop? | `diagnose_traffic_drop` (one call), then drill in with `get_page_performance` or `inspect_url` |
+| Why did traffic drop? | `diagnose_traffic_drop` (one call), then drill in with `get_page_performance` or `inspect_url`. If `crawlStatsChecked` is false, say crawl rate and server errors were not checked; don't claim Google's crawl was fine |
 | Weekly update | `weekly_report` (add `propertyId` for GA4, `bingSiteUrl` for Bing) |
 | All my sites at once | `multi_site_overview` (`sortBy: clicksPct` puts the biggest drops first) |
 | Queries we lost | `find_lost_queries` (clicksToZero is observed; check notObserved before calling it lost) |

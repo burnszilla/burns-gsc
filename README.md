@@ -56,7 +56,7 @@ All of them need a Google sign-in or a service account first: see [Setup](#setup
 | `save_result` | Save a JSON result to the property's folder in team storage. |
 | `find_lost_queries` | Queries or pages with clicks last period and none now: still ranking with zero clicks (observed), or gone from the rows (check before calling them lost). |
 | `multi_site_overview` | Every readable property in one table: clicks, impressions, CTR, position and change. |
-| `diagnose_traffic_drop` | One call for "why did traffic drop?": summary, change points, losing pages and queries, lost queries, URL inspection of the biggest losers, sitemap errors. Findings cite their section. |
+| `diagnose_traffic_drop` | One call for "why did traffic drop?": summary, change points, losing pages and queries, lost queries, URL inspection of the biggest losers, sitemap errors, and imported Crawl Stats (crawl rate, response time, server errors) set against the days clicks fell. Findings cite their section; without an import it says crawl was not checked. |
 | `weekly_report` | A weekly brief: Google against the prior week, biggest moves, lost queries, quick wins, sitemap errors, plus GA4 and Bing when you pass them. |
 | `get_core_web_vitals` | LCP, INP and CLS field data (Chrome UX Report) for your top pages by clicks or URLs you pass, with pass/fail and the origin. Needs a [CrUX API key](#core-web-vitals). |
 | `compare_search_engines` | Google against Bing on one shared window: totals, Bing's share, and the same pages or queries side by side. |
