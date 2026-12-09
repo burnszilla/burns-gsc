@@ -2,6 +2,8 @@
 
 # burns-gsc
 
+[![npm](https://img.shields.io/npm/v/burns-gsc)](https://www.npmjs.com/package/burns-gsc) [![GitHub stars](https://img.shields.io/github/stars/burnszilla/burns-gsc?style=flat)](https://github.com/burnszilla/burns-gsc/stargazers) [![License](https://img.shields.io/github/license/burnszilla/burns-gsc)](LICENSE)
+
 **The Ultimate Google Search Console MCP Connector.**
 
 A Google Search Console MCP server for SEO teams: analysis you can quote, plus sitemap and URL submits. Every answer states what it covers, so an agent can quote verified totals instead of adding up partial rows.
