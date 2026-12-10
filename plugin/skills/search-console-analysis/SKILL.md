@@ -29,6 +29,7 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Pages losing traffic over months | `find_decaying_content` |
 | Two pages competing for a query | `analyze_cannibalization` |
 | Brand vs non-brand | `get_branded_split` |
+| AI Overviews / AI Mode traffic | `get_ai_performance` (AI share of clicks and impressions, by page, country, device or date; data from 2026-05-18; no query or position, a Google limit). `scope: "generativeAi"` on `get_site_summary`, `query_top_pages`, `get_page_performance` |
 | One page or one query | `get_page_performance`, `get_query_performance` |
 | Is this URL indexed? | `inspect_url`, or `inspect_urls` for up to 100 |
 | Sitemap health | `list_sitemaps`, `get_sitemap` |

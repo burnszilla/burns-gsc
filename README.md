@@ -12,6 +12,7 @@ It works on the live Search Console API with your own Google login or a service 
 
 The launch post explains why it exists and compares it row by row with the most-starred Search Console MCP servers: [burns-gsc: The Ultimate Google Search Console MCP Connector](https://stephenburns.ai/blog/burns-gsc-search-console-mcp).
 
+- **AI Overviews and AI Mode:** `get_ai_performance` reads Google's new generative AI data (API scope `generativeAi`, added December 9, 2026): AI clicks and impressions next to the overall numbers, the AI share, the change from the prior period, and which pages, countries, devices and days get it. The summary, rows, top-pages and page drill-down tools take `scope: "generativeAi"` too. See [AI Overviews and AI Mode](#ai-overviews-and-ai-mode).
 - **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, lost queries, branded split, URL inspection and sitemap status.
 - **Reports:** `diagnose_traffic_drop` and `weekly_report` run the right tools in one call and return findings that each cite their source. `multi_site_overview` puts every property in one table.
 - **Core Web Vitals:** Chrome UX Report field data for your top pages by clicks, with pass/fail against Google's thresholds.
@@ -38,6 +39,7 @@ All of them need a Google sign-in or a service account first: see [Setup](#setup
 | `sign_in` | Claude Desktop extension: sign in to Google from the chat, or sign in again to add write access after turning writes on. |
 | `list_sites` | Which properties can I read? |
 | `get_site_summary` | Totals for a window and the prior period, with changes. Quote totals from here. |
+| `get_ai_performance` | How much traffic comes from AI Overviews and AI Mode? AI vs overall clicks and impressions, AI share, prior-period change, and a breakdown by page, country, device or date. |
 | `query_search_analytics` | Any dimensions, with coverage against a matching total. |
 | `query_top_queries`, `query_top_pages` | Top rows by clicks, with coverage. |
 | `get_page_performance`, `get_query_performance` | Daily series for one page or query (the drill-down). |
@@ -340,7 +342,17 @@ How access works:
 - Every read accepts `branded: "BRANDED" | "NON_BRANDED"`, plus `countries` and `devices` lists (exact-match filter lists).
 - `searchType: "webMultimodal"` reads Lens, Circle to Search, and image-upload traffic.
 - Google rules, checked before the request is sent: multimodal data cannot be grouped or filtered by query; branded data is not available for Discover, Google News, or multimodal; a branded filter cannot be combined with a query filter (grouping by query and brandedClassification together works); filter lists support only country and device, and not together with a single filter on the same dimension.
-- AI Overviews and AI Mode data (the Generative AI report in Search Console) is not in the API, so this server cannot read it.
+- AI Overviews and AI Mode: see below.
+
+### AI Overviews and AI Mode
+
+Google added generative AI performance to the Search Console API on December 9, 2026: the request field `scope: "generativeAi"` returns clicks, impressions and CTR from AI Overviews, AI Mode and other generative AI features, the same numbers as the Generative AI report in Search Console.
+
+- `get_ai_performance` puts AI next to overall for the same window, filters and aggregation: `current.ai`, `current.overall`, `current.nonAi` (overall minus AI, derived here, since overall already includes AI), `current.aiShare` (0-1), the prior period and `changes` (AI clicks %, AI share of clicks in points, AI CTR in points). `breakdown` groups by `page` (default), `country`, `device` or `date`, and each row carries the overall numbers and AI share for the same key.
+- `get_site_summary`, `query_search_analytics`, `query_top_pages` and `get_page_performance` take `scope: "generativeAi"`; the result says `scope` and `scopeNote`.
+- Google rules, checked before the request is sent (verified live December 10, 2026): web, webMultimodal and discover only; no grouping or filtering by query, search appearance or branded classification; no position. Data starts 2026-05-18. In `get_ai_performance` a window that starts earlier is moved to start on 2026-05-18 (`AI_WINDOW_CLAMPED`, with `requestedStartDate`), so AI and overall cover the same days and the shares are not diluted; a window entirely before that date is empty. The other tools keep your window and warn with `AI_DATA_START`. AI changes against a comparison window that starts before 2026-05-18 are not reported.
+- The `date` breakdown lists every day with overall traffic, including days with no AI impressions (`aiClicks: 0`, `noAiRow: true`), so a chart does not skip them.
+- These are clicks and impressions on Google's AI features. They are not citations or mentions inside the AI answer text.
 
 ## Limits
 

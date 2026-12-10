@@ -11,3 +11,4 @@ service-account*.json
 share-review-prompt.txt
 design/
 dist/
+scratch/
