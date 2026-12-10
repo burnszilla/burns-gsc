@@ -8,7 +8,7 @@ It reads Search Console performance, traffic drops, quick wins, cannibalization,
 
 ## What it runs
 
-- **MCP server:** `npx -y burns-gsc@0.7.2`, the published [burns-gsc](https://www.npmjs.com/package/burns-gsc) package (source: [github.com/burnszilla/burns-gsc](https://github.com/burnszilla/burns-gsc), MIT). npm downloads it the first time. Node.js 22 or later is needed.
+- **MCP server:** `npx -y burns-gsc@0.8.0`, the published [burns-gsc](https://www.npmjs.com/package/burns-gsc) package (source: [github.com/burnszilla/burns-gsc](https://github.com/burnszilla/burns-gsc), MIT). npm downloads it the first time. Node.js 22 or later is needed.
 - **Skill:** `search-console-analysis`, instructions only. It runs nothing.
 
 ## What it connects to
