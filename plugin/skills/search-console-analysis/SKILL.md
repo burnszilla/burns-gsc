@@ -20,7 +20,7 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Question | Tools, in order |
 |---|---|
 | How is the site doing? | `get_site_summary` (window vs the prior period) |
-| Why did traffic drop? | `diagnose_traffic_drop` (one call), then drill in with `get_page_performance` or `inspect_url`. If `crawlStatsChecked` is false, say crawl rate and server errors were not checked; don't claim Google's crawl was fine |
+| Why did traffic drop? | `diagnose_traffic_drop` (one call), then drill in with `get_page_performance` or `inspect_url`. If `crawlStatsChecked` is false, say crawl rate and server errors were not checked; don't claim Google's crawl was fine. AI findings (`aiOverviews`, `aiPages`) are leads, not proof that AI answers took the clicks |
 | Weekly update | `weekly_report` (add `propertyId` for GA4, `bingSiteUrl` for Bing) |
 | All my sites at once | `multi_site_overview` (`sortBy: clicksPct` puts the biggest drops first) |
 | Queries we lost | `find_lost_queries` (clicksToZero is observed; check notObserved before calling it lost) |
@@ -30,6 +30,7 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Two pages competing for a query | `analyze_cannibalization` |
 | Brand vs non-brand | `get_branded_split` |
 | AI Overviews / AI Mode traffic | `get_ai_performance` (AI share of clicks and impressions, by page, country, device or date; data from 2026-05-18; no query or position, a Google limit). `scope: "generativeAi"` on `get_site_summary`, `query_top_pages`, `get_page_performance` |
+| Pages in AI answers with no clicks | `find_ai_no_click_pages`. Lead with `zeroIsUnusual` pages; a zero under 3 expected clicks is chance, say so |
 | One page or one query | `get_page_performance`, `get_query_performance` |
 | Is this URL indexed? | `inspect_url`, or `inspect_urls` for up to 100 |
 | Sitemap health | `list_sitemaps`, `get_sitemap` |

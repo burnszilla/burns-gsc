@@ -119,3 +119,32 @@ test('get_ai_performance: date breakdown lists days with overall traffic but no 
   assert.equal(r.breakdown.rows[0].noAiRow, true); assert.equal(r.breakdown.rows[0].aiCtrPercent, null);
   assert.equal(r.breakdown.zeroAiDays, 1);
 });
+
+test('find_ai_no_click_pages: zero-click AI pages with expected clicks at the page\'s own non-AI CTR', async () => {
+  const P = (k) => `https://x.com/${k}`;
+  const { gsc } = gscWith((b) => {
+    if (b.dimensions?.[0] !== 'page') return { rows: [] };
+    return isAi(b)
+      ? { rows: [
+        { keys: [P('a')], clicks: 0, impressions: 100, ctr: 0 }, // overall 50 of 600: non-AI 10% -> 10 expected, unusual
+        { keys: [P('b')], clicks: 0, impressions: 12, ctr: 0 }, // non-AI 1% -> 0.12 expected, chance
+        { keys: [P('c')], clicks: 3, impressions: 40, ctr: 0.075 }, // has AI clicks: excluded
+        { keys: [P('d')], clicks: 0, impressions: 4, ctr: 0 }, // below minAiImpressions
+      ] }
+      : { rows: [
+        { keys: [P('a')], clicks: 50, impressions: 600, ctr: 0.083 }, { keys: [P('c')], clicks: 20, impressions: 400, ctr: 0.05 },
+        { keys: [P('b')], clicks: 2, impressions: 212, ctr: 0.01 }, { keys: [P('d')], clicks: 1, impressions: 20, ctr: 0.05 },
+      ] };
+  });
+  const c = await connect(gsc);
+  const r = (await c.callTool({ name: 'find_ai_no_click_pages', arguments: { siteUrl: 'sc-domain:x.com', ...W } })).structuredContent;
+  assert.equal(r.status, 'ok');
+  assert.deepEqual(r.pages.map((p) => [p.page, p.expectedAiClicksAtNonAiCtr, p.zeroIsUnusual]), [[P('a'), 10, true], [P('b'), 0.12, false]]);
+  assert.equal(r.pages[0].nonAiCtrPercent, 10); assert.equal(r.pages[0].nonAiClicks, 50);
+  assert.deepEqual([r.counts.pagesWithAiImpressions, r.counts.noClickPages, r.counts.unusual, r.counts.belowMinImpressions], [4, 2, 1, 1]);
+  assert.equal(r.counts.aiImpressionsOnNoClickPages, 112);
+  const e = (await c.callTool({ name: 'find_ai_no_click_pages', arguments: { siteUrl: 'sc-domain:x.com', ...W, minAiImpressions: 500 } })).structuredContent;
+  assert.equal(e.status, 'empty'); assert.match(e.emptyBecause, /at least 500 AI impressions got at least one AI click/);
+  const img = await c.callTool({ name: 'find_ai_no_click_pages', arguments: { siteUrl: 'sc-domain:x.com', searchType: 'image' } });
+  assert.equal(img.isError, true);
+});

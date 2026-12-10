@@ -342,3 +342,42 @@ test('compare_search_engines adds up URL variants (http/https, www/bare) instead
     assert.equal(a.google.position, 8.5, 'impression-weighted');
   } finally { ROWS.page.cur = saved; }
 });
+
+test('diagnose_traffic_drop: AI share and AI impressions on the pages that lost clicks', async () => {
+  const { gsc } = make();
+  // Wrap the fake: generative AI reads get their own numbers. /a lost clicks while its AI impressions rose.
+  const orig = gsc.queryFn;
+  const wrap = async (site, b) => {
+    if (b.scope !== 'generativeAi') return orig(site, b);
+    const cur = isCurrent(b);
+    if (!b.dimensions?.length) return { rows: [cur ? { clicks: 15, impressions: 1500, ctr: 0.01 } : { clicks: 20, impressions: 800, ctr: 0.025 }] };
+    if (b.dimensions[0] === 'page') return { rows: cur ? [{ keys: [`${SITE}a`], clicks: 2, impressions: 600, ctr: 0.003 }] : [{ keys: [`${SITE}a`], clicks: 5, impressions: 100, ctr: 0.05 }] };
+    return { rows: [] };
+  };
+  gsc.queryFn = wrap;
+  const r = await diagnoseTrafficDrop(gsc, { siteUrl: SITE }, { now: NOW });
+  assert.equal(r.aiOverviewsChecked, true, JSON.stringify(r.sectionErrors));
+  const t = r.findings.filter((f) => f.source === 'aiOverviews' || f.source === 'aiPages').map((f) => f.text);
+  assert.ok(t.some((x) => /AI share of impressions 50%, was 25%/.test(x)), t.join('\n'));
+  assert.ok(t.some((x) => /More of the impressions now come from AI features \(up 25 points\)/.test(x)), t.join('\n'));
+  assert.ok(t.some((x) => /Pages that lost clicks while their AI impressions rose: https:\/\/www\.example\.com\/a \(clicks 90 to 20, AI impressions 100 to 600\)/.test(x)), t.join('\n'));
+  assert.equal(r.sections.aiPages.rows[0].aiImpressions.current, 600);
+});
+
+test('diagnose_traffic_drop: AI not checked for image search, and says so', async () => {
+  const { gsc } = make();
+  const r = await diagnoseTrafficDrop(gsc, { siteUrl: SITE, searchType: 'image' }, { now: NOW });
+  assert.equal(r.aiOverviewsChecked, false);
+  assert.ok(r.methodLimits.some((m) => /AI Overviews and AI Mode were not checked: Google reports generative AI data for web, webMultimodal and discover only/.test(m)));
+});
+
+test('aiFindings: no AI data, comparison before the data start, a small share move', async () => {
+  const { aiFindings } = await import('../lib/reports.mjs');
+  const base = { window: { startDate: '2026-11-05', endDate: '2026-12-02' }, comparison: { startDate: '2026-10-08', endDate: '2026-11-04' } };
+  const t = (ai, ch) => aiFindings({ ...base, ...ai }, null, ch).map((f) => f.text);
+  assert.match(t({ current: { ai: { clicks: 0, impressions: 0 } }, comparisonPeriod: { ai: { clicks: 0, impressions: 0 } } })[0], /No AI Overview or AI Mode impressions in either window/);
+  assert.match(t({ comparison: { startDate: '2026-04-01', endDate: '2026-04-28' }, current: { ai: { clicks: 1, impressions: 10 }, aiShare: { impressions: 0.1 } }, comparisonPeriod: { ai: { clicks: 0, impressions: 0 } }, changes: {} })[0], /starts before 2026-05-18, so the change is not known/);
+  const small = t({ current: { ai: { clicks: 10, impressions: 100, ctrPercent: 10 }, aiShare: { impressions: 0.21 }, nonAi: { clicks: 90, ctrPercent: 9 } }, comparisonPeriod: { ai: { clicks: 10, impressions: 100 }, aiShare: { impressions: 0.2 }, nonAi: { clicks: 100 } }, changes: { basis: 'totals', aiClicksPct: 0 } }, { clicksPct: -10 });
+  assert.match(small[0], /Clicks outside AI features -10%/);
+  assert.match(small[1], /moved \+1 points, so a shift to AI answers does not explain the overall drop/);
+});

@@ -29,6 +29,7 @@ const client = new Client({ name: 'qa-ai', version: '0' });
 await client.connect(transport);
 const { tools } = await client.listTools();
 rec('registry', tools.some((t) => t.name === 'get_ai_performance'), 'get_ai_performance is listed');
+rec('registry', tools.some((t) => t.name === 'find_ai_no_click_pages'), 'find_ai_no_click_pages is listed');
 for (const n of ['get_site_summary', 'query_search_analytics', 'query_top_pages', 'get_page_performance']) {
   rec('registry', !!tools.find((t) => t.name === n)?.inputSchema?.properties?.scope, `${n} takes scope`);
 }
@@ -160,6 +161,53 @@ for (const site of SITES) {
     rec('query_search_analytics', !!Q.s && Q.s.rows.every((r) => r.position == null), 'scope generativeAi rows: no position', Q.s?.rows?.slice(0, 2));
     const T = await call('query_top_pages', { siteUrl: site, scope: 'generativeAi', startDate: w.startDate, endDate: w.endDate, limit: 5 });
     rec('query_top_pages', !!T.s && T.s.rows.length > 0 && T.s.rows[0].page === topPage, `scope generativeAi: top page matches get_ai_performance (${T.s?.rows?.[0]?.page})`, T.error);
+
+    // find_ai_no_click_pages: every listed page checked against raw rows.
+    const N = await call('find_ai_no_click_pages', { siteUrl: site, minAiImpressions: 1, limit: 1000 });
+    if (!N.s) rec('find_ai_no_click_pages', false, 'returned an error', N.error || N.thrown);
+    else {
+      const pr = await raw(site, { ...w, type: 'web', dataState: base.dataState, aggregationType: 'byPage', dimensions: ['page'], scope: 'generativeAi', rowLimit: 25000 });
+      const po = await raw(site, { ...w, type: 'web', dataState: base.dataState, aggregationType: 'byPage', dimensions: ['page'], rowLimit: 25000 });
+      const aiBy = new Map((pr.rows || []).map((r) => [r.keys[0], r])); const oBy = new Map((po.rows || []).map((r) => [r.keys[0], r]));
+      const rawZero = (pr.rows || []).filter((r) => r.impressions > 0 && r.clicks === 0);
+      rec('find_ai_no_click_pages', N.s.counts.noClickPages === rawZero.length, `${N.s.counts.noClickPages} zero-click AI pages, raw has ${rawZero.length}`);
+      let bad = 0; let math = 0;
+      for (const p of N.s.pages) {
+        const a = aiBy.get(p.page); const o = oBy.get(p.page);
+        if (!a || a.clicks !== 0 || a.impressions !== p.aiImpressions) bad++;
+        if (o && (p.overallClicks !== o.clicks || p.nonAiClicks !== o.clicks - a.clicks)) bad++;
+        if (p.expectedAiClicksAtNonAiCtr != null && p.nonAiImpressions > 0 && !near(p.expectedAiClicksAtNonAiCtr, Math.round(100 * p.aiImpressions * p.nonAiClicks / p.nonAiImpressions) / 100, 0.011)) math++;
+        if (p.zeroIsUnusual !== (p.expectedAiClicksAtNonAiCtr != null && p.expectedAiClicksAtNonAiCtr >= 3)) math++;
+      }
+      rec('find_ai_no_click_pages', bad === 0, 'every listed page has 0 AI clicks and matches the raw AI and overall rows', { bad });
+      rec('find_ai_no_click_pages', math === 0, 'expected clicks and the unusual flag follow from the page\'s own non-AI CTR', { math });
+      const ex = N.s.pages.map((p) => p.expectedAiClicksAtNonAiCtr ?? -1);
+      rec('find_ai_no_click_pages', ex.every((v, i) => i === 0 || ex[i - 1] >= v), 'sorted by expected clicks, descending');
+      const N10 = await call('find_ai_no_click_pages', { siteUrl: site });
+      rec('find_ai_no_click_pages', !!N10.s && N10.s.pages.every((p) => p.aiImpressions >= 10), 'default minAiImpressions 10 is applied');
+    }
+
+    // diagnose_traffic_drop: AI section matches raw.
+    const DG = await call('diagnose_traffic_drop', { siteUrl: site, inspectTop: 1 });
+    if (!DG.s) rec('diagnose_traffic_drop', false, 'returned an error', DG.error || DG.thrown);
+    else {
+      rec('diagnose_traffic_drop', DG.s.aiOverviewsChecked === true, 'AI Overviews checked for web', DG.s.sectionErrors);
+      const sa = DG.s.sections.aiOverviews;
+      if (sa) {
+        const ra = tot(await raw(site, { startDate: sa.window.startDate, endDate: sa.window.endDate, type: 'web', dataState: 'final', aggregationType: 'byProperty', scope: 'generativeAi' }));
+        rec('diagnose_traffic_drop', sa.current.ai.clicks === ra.clicks && sa.current.ai.impressions === ra.impressions, `AI section totals match raw (${ra.clicks}/${ra.impressions})`, sa.current.ai);
+      }
+      rec('diagnose_traffic_drop', DG.s.findings.some((f) => f.source === 'aiOverviews'), 'has an aiOverviews finding');
+      const ap = DG.s.sections.aiPages;
+      if (ap?.rows?.length) {
+        const cur = await raw(site, { startDate: ap.window.startDate, endDate: ap.window.endDate, type: 'web', dataState: 'final', aggregationType: 'byPage', dimensions: ['page'], scope: 'generativeAi', rowLimit: 25000 });
+        const by = new Map((cur.rows || []).map((r) => [r.keys[0], r]));
+        const off = ap.rows.filter((r) => (by.get(r.page)?.impressions ?? 0) !== r.aiImpressions.current).length;
+        rec('diagnose_traffic_drop', off === 0, `aiPages: ${ap.rows.length} losing pages' AI impressions match raw`, { off });
+        rec('diagnose_traffic_drop', DG.s.findings.some((f) => f.source === 'aiPages'), 'has an aiPages finding');
+      }
+      rec('diagnose_traffic_drop', !/—/.test(JSON.stringify(DG.s.findings)), 'no em dash in findings');
+    }
 
     // Window before the AI data start
     const E = await call('get_ai_performance', { siteUrl: site, startDate: '2026-05-01', endDate: '2026-05-31', breakdown: 'none' });
