@@ -1,7 +1,7 @@
 {
   "name": "burns-gsc",
   "displayName": "burns-gsc: Google Search Console",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "The Ultimate Google Search Console MCP Connector. Analysis that states its coverage and settled dates, with Google Analytics 4, Bing Webmaster Tools, Core Web Vitals, one-call traffic-drop and weekly reports, and guarded sitemap and URL submits. Runs the burns-gsc MCP server on your computer.",
   "author": {
     "name": "Stephen Burns",
@@ -29,7 +29,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "burns-gsc@0.8.0"
+        "burns-gsc@0.8.1"
       ],
       "env": {
         "CLAUDE_PLUGIN_OPTION_OAUTH_CLIENT": "${user_config.oauth_client}",

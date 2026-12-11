@@ -1,7 +1,7 @@
 {
   "name": "burns-gsc",
   "mcpName": "io.github.burnszilla/burns-gsc",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "The Ultimate Google Search Console MCP Connector, with GA4, Bing Webmaster Tools, Core Web Vitals and a self-hosted mode. Every answer states its coverage and settled dates; sitemap and URL submits are guarded.",
   "license": "MIT",
   "author": "Stephen Burns",
