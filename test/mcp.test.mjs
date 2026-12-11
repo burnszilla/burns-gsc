@@ -266,10 +266,15 @@ test('change points exclude days before the first observed row instead of zero-f
 });
 
 test('change points refuse an unknown settled boundary without an explicit endDate', async () => {
-  const client = await connect(new Gsc({ queryFn: async () => ({ rows: [] }), now: NOW, retryDelays: [] }));
+  // The property has data, but Google gives no settled boundary: refuse.
+  const client = await connect(new Gsc({ queryFn: async (site, b) => ({ rows: b.dimensions?.length ? [] : [{ clicks: 5, impressions: 100 }] }), now: NOW, retryDelays: [] }));
   const r = await client.callTool({ name: 'detect_change_points', arguments: { siteUrl: 'https://x/' } });
   assert.equal(r.isError, true);
   assert.equal(JSON.parse(r.content[1].text).reason, 'settled_unknown');
+  // No data at all (a property verified today): empty, not an error.
+  const empty = await connect(new Gsc({ queryFn: async () => ({ rows: [] }), now: NOW, retryDelays: [] }));
+  const e = (await empty.callTool({ name: 'detect_change_points', arguments: { siteUrl: 'https://x/' } })).structuredContent;
+  assert.equal(e.status, 'empty'); assert.match(e.emptyBecause, /no impressions in the window/);
 });
 
 // --- Regression tests for the Codex re-verification (Dec 3 2026) ---

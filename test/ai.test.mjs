@@ -148,3 +148,33 @@ test('find_ai_no_click_pages: zero-click AI pages with expected clicks at the pa
   const img = await c.callTool({ name: 'find_ai_no_click_pages', arguments: { siteUrl: 'sc-domain:x.com', searchType: 'image' } });
   assert.equal(img.isError, true);
 });
+
+test('platform properties: list_sites tags them; website-only tools refuse before any call; reports skip those sections', async () => {
+  const YT = 'sc-creator-profile:youtube.com/channel/abc';
+  const calls = [];
+  const queryFn = async (siteUrl, b) => { calls.push(b); if (PROBE(b)) return { rows: [], metadata: { firstIncompleteDate: '2026-12-08' } }; return { rows: [] }; };
+  const sitemapCalls = [];
+  const gsc = new Gsc({ queryFn, now: NOW, retryDelays: [],
+    listSitesFn: async () => [{ siteUrl: YT, permissionLevel: 'siteOwner', platformProperty: { platform: 'youtube', handle: 'someone' } }, { siteUrl: 'sc-domain:x.com', permissionLevel: 'siteOwner' }],
+    api: { listSitemaps: async () => { sitemapCalls.push(1); return []; }, inspect: async () => { throw new Error('should not inspect'); } } });
+  gsc.store = null;
+  const c = await connect(gsc);
+  const L = (await c.callTool({ name: 'list_sites', arguments: {} })).structuredContent;
+  const y = L.sites.find((s) => s.siteUrl === YT);
+  assert.deepEqual([y.propertyType, y.platform, y.handle], ['platform', 'youtube', 'someone']);
+  assert.equal(L.sites.find((s) => s.siteUrl === 'sc-domain:x.com').propertyType, 'domain');
+  assert.match(L.platformNote, /Google Search, Discover and News performance only/);
+  for (const [name, args] of [['list_sitemaps', {}], ['inspect_url', { url: 'https://www.youtube.com/@someone' }], ['get_core_web_vitals', {}], ['compare_search_engines', {}], ['submit_urls', { urls: ['https://www.youtube.com/@someone'] }]]) {
+    const r = await c.callTool({ name, arguments: { siteUrl: YT, ...args } });
+    assert.equal(r.isError, true, name); assert.match(r.content[0].text, /is a platform property/, name);
+  }
+  assert.equal(sitemapCalls.length, 0);
+  const s = (await c.callTool({ name: 'get_site_summary', arguments: { siteUrl: YT, ...W } })).structuredContent;
+  assert.equal(s.status, 'empty');
+  const d = (await c.callTool({ name: 'diagnose_traffic_drop', arguments: { siteUrl: YT, ...W } })).structuredContent;
+  assert.ok(!d.sectionErrors.some((e) => ['sitemaps', 'indexCheck', 'crawlStats'].includes(e.section)), JSON.stringify(d.sectionErrors));
+  assert.ok(d.methodLimits.some((m) => /platform property/.test(m)));
+  const w = (await c.callTool({ name: 'weekly_report', arguments: { siteUrl: YT } })).structuredContent;
+  assert.ok(!w.sectionErrors.some((e) => e.section === 'sitemaps'));
+  assert.equal(sitemapCalls.length, 0);
+});

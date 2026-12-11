@@ -14,6 +14,7 @@ The launch post explains why it exists and compares it row by row with the most-
 
 - **AI Overviews and AI Mode:** `get_ai_performance` reads Google's new generative AI data (API scope `generativeAi`, added December 9, 2026): AI clicks and impressions next to the overall numbers, the AI share, the change from the prior period, and which pages, countries, devices and days get it. `find_ai_no_click_pages` lists pages that show in AI answers but get no clicks from them, and `diagnose_traffic_drop` checks whether AI answers took the clicks. The summary, rows, top-pages and page drill-down tools take `scope: "generativeAi"` too. See [AI Overviews and AI Mode](#ai-overviews-and-ai-mode).
 - **Read:** always on. Performance, traffic drops, quick wins, cannibalization, content decay, lost queries, branded split, URL inspection and sitemap status.
+- **YouTube, Instagram, TikTok and X:** profiles verified in Search Console (platform properties) work with the search reads, and the tools that only apply to websites say so. See [YouTube, Instagram, TikTok and X profiles](#youtube-instagram-tiktok-and-x-profiles).
 - **Reports:** `diagnose_traffic_drop` and `weekly_report` run the right tools in one call and return findings that each cite their source. `multi_site_overview` puts every property in one table.
 - **Core Web Vitals:** Chrome UX Report field data for your top pages by clicks, with pass/fail against Google's thresholds.
 - **GA4 and Bing:** optional. GA4 summaries, reports, organic landing pages and realtime, a page-by-page join of Search Console clicks to GA4 sessions, Bing site totals, top queries, top pages, crawl issues and URL info, and Google against Bing side by side. GA4 sampling and thresholding become warnings; Bing's all-verticals totals and weekly rows are labeled. See [Google Analytics 4 and Bing](#google-analytics-4-and-bing).
@@ -356,6 +357,14 @@ Google added generative AI performance to the Search Console API on December 9, 
 - Google rules, checked before the request is sent (verified live December 10, 2026): web, webMultimodal and discover only; no grouping or filtering by query, search appearance or branded classification; no position. Data starts 2026-05-18. In `get_ai_performance` a window that starts earlier is moved to start on 2026-05-18 (`AI_WINDOW_CLAMPED`, with `requestedStartDate`), so AI and overall cover the same days and the shares are not diluted; a window entirely before that date is empty. The other tools keep your window and warn with `AI_DATA_START`. AI changes against a comparison window that starts before 2026-05-18 are not reported.
 - The `date` breakdown lists every day with overall traffic, including days with no AI impressions (`aiClicks: 0`, `noAiRow: true`), so a chart does not skip them.
 - These are clicks and impressions on Google's AI features. They are not citations or mentions inside the AI answer text.
+
+### YouTube, Instagram, TikTok and X profiles
+
+Search Console can verify social and video profiles as platform properties, and Google added them to the API on December 9, 2026. Their `siteUrl` starts with `sc-creator-profile:`.
+
+- `list_sites` marks each property with `propertyType` (`urlPrefix`, `domain` or `platform`); platform properties also carry `platform` (youtube, instagram, tiktok or x) and `handle`.
+- The search reads work on them: summary, rows, top queries and pages, ranking changes, AI performance, `weekly_report` and `diagnose_traffic_drop`. Google reports their Google Search, Discover and News performance, from the day the profile was verified. They do not include views on the platform itself.
+- Sitemaps, URL inspection, URL submits, Core Web Vitals, Crawl Stats, the Bing comparison and the GA4 click match refuse a platform property with a plain reason before anything is sent. The reports skip those sections and say so in `methodLimits`.
 
 ## Limits
 

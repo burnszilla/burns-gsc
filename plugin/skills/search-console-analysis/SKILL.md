@@ -30,6 +30,7 @@ burns-gsc returns every result in one envelope: `status`, `dataSource`, `warning
 | Two pages competing for a query | `analyze_cannibalization` |
 | Brand vs non-brand | `get_branded_split` |
 | AI Overviews / AI Mode traffic | `get_ai_performance` (AI share of clicks and impressions, by page, country, device or date; data from 2026-05-18; no query or position, a Google limit). `scope: "generativeAi"` on `get_site_summary`, `query_top_pages`, `get_page_performance` |
+| YouTube, Instagram, TikTok or X profile | `list_sites` shows `propertyType: platform` with `platform` and `handle`. Use the search reads and reports; sitemaps, inspection, submits, Core Web Vitals and Bing do not apply |
 | Pages in AI answers with no clicks | `find_ai_no_click_pages`. Lead with `zeroIsUnusual` pages; a zero under 3 expected clicks is chance, say so |
 | One page or one query | `get_page_performance`, `get_query_performance` |
 | Is this URL indexed? | `inspect_url`, or `inspect_urls` for up to 100 |
